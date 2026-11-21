@@ -30,6 +30,9 @@ public class Main {
                 case "8":
                     testPets();
                     break;
+                case "7":
+                    testPetTalk();
+                    break;
                 default:
                     System.out.println("Invalid choice. Please enter 1, 2 or 0.");
             }
@@ -80,6 +83,28 @@ public class Main {
             } catch (InvalidInputException e) {
                 System.out.println("  reload failed: " + e.getMessage());
             }
+        }
+    }
+    
+        /** Temporary test: a pet talks with the AI, or with preset lines when offline. */
+    private static void testPetTalk() {
+        PetTalker talker = new PetTalker(new AIHelper());
+        Pet[] pets = new Pet[2];
+        pets[0] = new CatPet("U001", "Mochi", 40, 3);
+        pets[1] = new DogPet("U001", "Buddy", 90, 7);
+
+        for (int i = 0; i < pets.length; i++) {
+            Pet p = pets[i];
+            System.out.println();
+            System.out.println(p.getName() + " " + p.getAsciiFace());
+
+            String s = talker.talkAboutSpending(p, "Food", 18.50, true);
+            System.out.println("  spending: " + s);
+            System.out.println("  (source: " + (talker.lastReplyWasAI() ? "AI" : "preset") + ")");
+
+            String t = talker.talkAboutPayment(p, 450.00, true);
+            System.out.println("  payment:  " + t);
+            System.out.println("  (source: " + (talker.lastReplyWasAI() ? "AI" : "preset") + ")");
         }
     }
 }
