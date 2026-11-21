@@ -1,17 +1,12 @@
 package myloanpal;
 
-/**
- *
- * @author Zixi Pang
- */
 public class Income extends Transaction {
-
-    public Income(String transactionId, String userId, String category, double amount, String date, String note) throws InvalidInputException {
-        super(transactionId, userId, category, amount, date, note);
+    public Income(String date, String category, double amount, String note, String userId) throws InvalidInputException {
+        super(date, category, amount, note, userId);
     }
 
     public double getSignedAmount() {
-        return getAmount(); // Income is positive (+)
+        return amount;
     }
 
     public String getType() {

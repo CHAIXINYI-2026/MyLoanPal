@@ -1,37 +1,97 @@
 package myloanpal;
 
-/**
- *
- * @author Zixi Pang
- */
 public abstract class Transaction {
-    private String transactionId;
-    private String userId;
-    private String category;
-    private double amount;
-    private String date; // yyyy-MM-dd
-    private String note;
+    protected String date;
+    protected String category;
+    protected double amount;
+    protected String note;
+    protected String userId;
 
-    public Transaction(String transactionId, String userId, String category, double amount, String date, String note) throws InvalidInputException {
-        if (amount <= 0) {
-            throw new InvalidInputException("Amount must be a positive number.");
-        }
+    public Transaction(String date, String category, double amount, String note, String userId) throws InvalidInputException {
         if (!isValidDate(date)) {
             throw new InvalidInputException("Date must follow yyyy-MM-dd format.");
         }
-        this.transactionId = transactionId;
-        this.userId = userId;
-        this.category = category;
+        if (category == null || category.trim().isEmpty()) {
+            throw new InvalidInputException("Category cannot be empty.");
+        }
+        if (Double.isNaN(amount) || Double.isInfinite(amount) || amount <= 0) {
+            throw new InvalidInputException("Amount must be a positive number.");
+        }
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new InvalidInputException("User ID cannot be empty.");
+        }
+
+        this.date = date.trim();
+        this.category = category.trim().replace("|", " ");
         this.amount = amount;
-        this.date = date;
-        if (note == null) {
-            this.note = "";
+        if (note == null || note.trim().isEmpty()) {
+            this.note = "-";
         } else {
-            this.note = note;
+            this.note = note.trim().replace("|", " ");
+        }
+        this.userId = userId.trim().replace("|", " ");
+    }
+
+    public abstract double getSignedAmount();
+
+    public abstract String getType();
+
+    public String getDate() {
+        return date;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public double getAmount() {
+        return amount;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public String toLine() {
+        String formattedAmount = String.format("%.2f", amount).replace(",", ".");
+        return getType() + "|" + date + "|" + category + "|" + formattedAmount + "|" + note + "|" + userId;
+    }
+
+    public static Transaction fromLine(String line) throws InvalidInputException {
+        if (line == null) {
+            throw new InvalidInputException("Transaction line cannot be null.");
+        }
+        String[] parts = line.split("\\|", -1);
+        if (parts.length != 6) {
+            throw new InvalidInputException("Expected 6 fields in transaction line.");
+        }
+
+        String type = parts[0].trim();
+        String date = parts[1].trim();
+        String category = parts[2].trim();
+        double amount;
+        try {
+            amount = Double.parseDouble(parts[3].trim());
+        } catch (NumberFormatException e) {
+            throw new InvalidInputException("Invalid amount format in transaction line.");
+        }
+        String note = parts[4].trim();
+        String userId = parts[5].trim();
+
+        if ("I".equalsIgnoreCase(type) || "INCOME".equalsIgnoreCase(type)) {
+            return new Income(date, category, amount, note, userId);
+        } else if ("E".equalsIgnoreCase(type) || "EXPENSE".equalsIgnoreCase(type)) {
+            return new Expense(date, category, amount, note, userId);
+        } else {
+            throw new InvalidInputException("Unknown transaction type: " + type);
         }
     }
 
-    private boolean isValidDate(String date) {
+    private static boolean isValidDate(String date) {
         if (date == null || date.length() != 10) {
             return false;
         }
@@ -47,20 +107,20 @@ public abstract class Transaction {
                 return false;
             }
         }
-        return true;
-    }
+        int year = Integer.parseInt(date.substring(0, 4));
+        int month = Integer.parseInt(date.substring(5, 7));
+        int day = Integer.parseInt(date.substring(8, 10));
 
-    public abstract double getSignedAmount();
-    public abstract String getType();
-
-    public String getTransactionId() { return transactionId; }
-    public String getUserId() { return userId; }
-    public String getCategory() { return category; }
-    public double getAmount() { return amount; }
-    public String getDate() { return date; }
-    public String getNote() { return note; }
-
-    public String toFileString() {
-        return getType() + "|" + transactionId + "|" + userId + "|" + category + "|" + amount + "|" + date + "|" + note;
+        if (month < 1 || month > 12 || day < 1) {
+            return false;
+        }
+        int maxDay = 31;
+        if (month == 4 || month == 6 || month == 9 || month == 11) {
+            maxDay = 30;
+        } else if (month == 2) {
+            boolean isLeap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+            maxDay = isLeap ? 29 : 28;
+        }
+        return day <= maxDay;
     }
 }

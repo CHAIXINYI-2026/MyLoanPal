@@ -1,19 +1,14 @@
 package myloanpal;
 
-/**
- *
- * @author Zixi Pang
- */
 public class Expense extends Transaction {
+    public Expense(String date, String category, double amount, String note, String userId) throws InvalidInputException {
+        super(date, category, amount, note, userId);
+    }
 
-    public Expense(String transactionId, String userId, String category, double amount, String date, String note) throws InvalidInputException {
-        super(transactionId, userId, category, amount, date, note);
-    }
-    
     public double getSignedAmount() {
-        return -getAmount(); // Expense is negative (-)
+        return -amount;
     }
-    
+
     public String getType() {
         return "E";
     }
