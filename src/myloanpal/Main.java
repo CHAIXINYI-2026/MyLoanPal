@@ -27,6 +27,9 @@ public class Main {
                 case "0":
                     running = false;
                     break;
+                case "8":
+                    testPets();
+                    break;
                 default:
                     System.out.println("Invalid choice. Please enter 1, 2 or 0.");
             }
@@ -52,6 +55,31 @@ public class Main {
             System.out.println(ai.ask("Hello"));
         } catch (AIServiceException e) {
             System.out.println("AI unavailable: " + e.getMessage());
+        }
+    }
+        /** Temporary test of the pet classes. */
+    private static void testPets() {
+        Pet[] pets = new Pet[3];
+        pets[0] = new CatPet("U001", "Mochi", 80, 5);
+        pets[1] = new TurtlePet("U001", "Shell", 50, 2);
+        pets[2] = new DogPet("U001", "Buddy", 10, 0);
+
+        for (int i = 0; i < pets.length; i++) {
+            Pet p = pets[i];
+            System.out.println(p.getName() + " " + p.getAsciiFace()
+                    + " [" + p.getMood() + ", " + p.getHealth() + "]");
+            System.out.println("  paid on time: " + p.reactToPayment(true));
+            System.out.println("  paid late:    " + p.reactToPayment(false));
+            System.out.println("  over budget:  " + p.reactToSpending(true));
+
+            String line = p.toLine();
+            System.out.println("  saved as: " + line);
+            try {
+                Pet back = Pet.fromLine(line);
+                System.out.println("  reloaded: " + back.getPetType() + " " + back.getName());
+            } catch (InvalidInputException e) {
+                System.out.println("  reload failed: " + e.getMessage());
+            }
         }
     }
 }
