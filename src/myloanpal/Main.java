@@ -33,6 +33,9 @@ public class Main {
                 case "7":
                     testPetTalk();
                     break;
+                case "4":
+                    testCoach();   // temporary, remove later
+                    break;
                 case "5":
                     testPetRules();   // temporary, remove later
                     break;
@@ -142,5 +145,24 @@ public class Main {
             q.onPayment(true, false);
             System.out.println("on-time payment " + i + ":    " + q.getHealth());
         }
+    }
+    
+        /** Temporary test of the repayment coach with made-up numbers. */
+    private static void testCoach() {
+        RepaymenCoach coach = new RepaymenCoach(new AIHelper());
+
+        System.out.println();
+        System.out.println("--- Case 1: healthy surplus ---");
+        System.out.println(coach.advise("U001", 1200.00, 800.00, 400.00, 18450.00, 1.0, 180.00));
+        System.out.println("(source: " + (coach.lastReplyWasAI() ? "AI" : "offline") + ")");
+
+        System.out.println();
+        System.out.println("--- Case 2: spending above income ---");
+        System.out.println(coach.advise("U001", 1200.00, 1350.00, -150.00, 18450.00, 1.0, 180.00));
+        System.out.println("(source: " + (coach.lastReplyWasAI() ? "AI" : "offline") + ")");
+
+        System.out.println();
+        System.out.println("--- Case 3: loan already cleared ---");
+        System.out.println(coach.advise("U001", 1200.00, 800.00, 400.00, 0.00, 1.0, 180.00));
     }
 }
