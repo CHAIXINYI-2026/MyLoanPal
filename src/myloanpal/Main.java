@@ -33,6 +33,12 @@ public class Main {
                 case "7":
                     testPetTalk();
                     break;
+                case "5":
+                    testPetRules();   // temporary, remove later
+                    break;
+                case "6":
+                    PetMenu.run(sc, new CatPet("U001", "Mochi", 60, 6),new PetTalker(new AIHelper()));   // temporary
+                    break;
                 default:
                     System.out.println("Invalid choice. Please enter 1, 2 or 0.");
             }
@@ -105,6 +111,36 @@ public class Main {
             String t = talker.talkAboutPayment(p, 450.00, true);
             System.out.println("  payment:  " + t);
             System.out.println("  (source: " + (talker.lastReplyWasAI() ? "AI" : "preset") + ")");
+        }
+    }
+    
+        /** Temporary test of the pet health rules. */
+    private static void testPetRules() {
+        Pet p = new CatPet("U001", "Mochi", 50, 0);
+        System.out.println("start:                " + p.getHealth());
+        p.onExpense(true);
+        System.out.println("over-budget expense:  " + p.getHealth());
+        p.onPayment(false, false);
+        System.out.println("late payment:         " + p.getHealth());
+        p.onPayment(true, true);
+        System.out.println("on-time extra:        " + p.getHealth());
+        p.onMonthEnd(true);
+        System.out.println("month end deficit:    " + p.getHealth());
+        p.onMonthEnd(false);
+        System.out.println("month end surplus:    " + p.getHealth());
+        for (int i = 0; i < 7; i++) {
+            p.onLoggedToday();
+        }
+        System.out.println("after 7 logged days:  " + p.getHealth()
+                + ", streak " + p.getStreakDays() + ", new look " + p.hasNewLook());
+
+        Pet q = new DogPet("U001", "Buddy", 0, 0);
+        System.out.println("recovery start:       " + q.getHealth());
+        q.onExpense(false);
+        System.out.println("expense (no healing): " + q.getHealth());
+        for (int i = 1; i <= 3; i++) {
+            q.onPayment(true, false);
+            System.out.println("on-time payment " + i + ":    " + q.getHealth());
         }
     }
 }

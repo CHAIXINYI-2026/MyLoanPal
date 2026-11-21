@@ -74,6 +74,65 @@ public abstract class Pet {
         return value;
     }
 
+        // ---------- health rules ----------
+    private int recoveryPayments = 0;   // on-time payments made while in recovery
+
+    /** Raises health normally, but a pet in recovery can only heal through on-time payments. */
+    private void adjust(int delta) {
+        if (isInRecovery() && delta > 0) {
+            return;
+        }
+        changeHealth(delta);
+    }
+
+    /** A logged expense: over budget hurts, staying within budget helps a little. */
+    public void onExpense(boolean overBudget) {
+        adjust(overBudget ? -5 : 1);
+    }
+
+    /** The student logged a transaction today: the streak grows. */
+    public void onLoggedToday() {
+        streakDays++;
+        adjust(1);
+    }
+
+    /** The student missed logging for more than 3 days: the streak is lost. */
+    public void onMissedLogging() {
+        streakDays = 0;
+        adjust(-3);
+    }
+
+    /** A loan repayment. Paying extra gives a bigger boost; late payment hurts. */
+    public void onPayment(boolean onTime, boolean paidExtra) {
+        if (isInRecovery()) {
+            if (onTime) {
+                recoveryPayments++;
+                if (recoveryPayments >= 3) {
+                    changeHealth(30);
+                    recoveryPayments = 0;
+                }
+            } else {
+                recoveryPayments = 0;
+            }
+            return;
+        }
+        if (onTime) {
+            adjust(paidExtra ? 8 : 4);
+        } else {
+            adjust(-10);
+        }
+    }
+
+    /** Month end: a deficit (spent more than earned) hurts, a surplus helps. */
+    public void onMonthEnd(boolean deficit) {
+        adjust(deficit ? -8 : 2);
+    }
+
+    /** A new look unlocks after 7 days in a row of logging. */
+    public boolean hasNewLook() {
+        return streakDays >= 7;
+    }
+    
     // ---------- file support (format: userId|petType|petName|health|streakDays) ----------
     public String toLine() {
         return userId + "|" + getPetType() + "|" + name + "|" + health + "|" + streakDays;

@@ -38,6 +38,14 @@ public class PetTalker {
         String fallback = pet.reactToPayment(onTime);
         return speak(pet, event, fallback);
     }
+    
+        /** The pet says something when the student checks on it. */
+    public String talkDaily(Pet pet) {
+        String event = "The student just opened the app to check on you. "
+                + "Say something that fits how you feel right now.";
+        String fallback = pet.reactToSpending(pet.getMood().equals("SICK"));
+        return speak(pet, event, fallback);
+    }
 
     /** Builds the prompt, asks the AI, logs the reply, or falls back to the preset line. */
     private String speak(Pet pet, String event, String fallback) {
