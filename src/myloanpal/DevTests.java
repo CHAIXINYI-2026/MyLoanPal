@@ -7,6 +7,11 @@ import java.util.Scanner;
  * Delete this file and that one case in Main before final submission.
  */
 public class DevTests {
+    
+    /** Lets the developer tests run on their own. Right-click this file and choose Run File. */
+    public static void main(String[] args) {
+        run(new Scanner(System.in));
+    }
 
     /** Runs the developer test menu. */
     public static void run(Scanner sc) {
