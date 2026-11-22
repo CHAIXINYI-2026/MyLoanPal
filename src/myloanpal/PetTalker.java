@@ -71,7 +71,7 @@ public class PetTalker {
                 + "Your health is " + pet.getHealth() + " out of 100, so you feel "
                 + pet.getMood() + ". "
                 + event + " "
-                + "Reply in character with one or two short sentences in English, "
+                + "Reply in character in at most 40 words (two short sentences) in English, "
                 + "and include one practical money tip. "
                 + "Do not use emojis, markdown or quotation marks.";
     }
@@ -94,9 +94,16 @@ public class PetTalker {
             }
         }
         String result = sb.toString().replaceAll(" +", " ").trim();
-        if (result.length() > MAX_REPLY_LENGTH) {
-            int cut = result.lastIndexOf(' ', MAX_REPLY_LENGTH);
-            result = result.substring(0, cut > 0 ? cut : MAX_REPLY_LENGTH) + "...";
+            if (result.length() > MAX_REPLY_LENGTH) {
+            String part = result.substring(0, MAX_REPLY_LENGTH);
+            int end = Math.max(part.lastIndexOf(". "),
+                    Math.max(part.lastIndexOf("! "), part.lastIndexOf("? ")));
+            if (end > 40) {
+                result = part.substring(0, end + 1);      // stop after a full sentence
+            } else {
+                int cut = part.lastIndexOf(' ');
+                result = part.substring(0, cut > 0 ? cut : part.length()) + "...";
+            }
         }
         return result;
     }
