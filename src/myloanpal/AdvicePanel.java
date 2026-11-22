@@ -48,12 +48,15 @@ public class AdvicePanel extends JPanel {
         form.add(rateField);
         form.add(new JLabel("Minimum monthly payment (RM)"));
         form.add(minPayField);
+        form.setBorder(BorderFactory.createTitledBorder("Your figures"));
         add(form, BorderLayout.NORTH);
 
         resultArea.setEditable(false);
         resultArea.setLineWrap(true);
         resultArea.setWrapStyleWord(true);
-        add(new JScrollPane(resultArea), BorderLayout.CENTER);
+        JScrollPane resultScroll = new JScrollPane(resultArea);
+        resultScroll.setBorder(BorderFactory.createTitledBorder("Advice"));
+        add(resultScroll, BorderLayout.CENTER);
         add(adviceButton, BorderLayout.SOUTH);
 
         adviceButton.addActionListener(e -> getAdvice());
