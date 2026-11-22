@@ -11,6 +11,7 @@ import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
+import javax.swing.JOptionPane;
 
 /**
  * The "My Pet" page: shows the pet's face, health and mood, and lets the
@@ -28,6 +29,7 @@ public class PetPanel extends JPanel {
     private JLabel statusLabel = new JLabel();
     private JTextArea chatArea = new JTextArea(6, 40);
     private JButton talkButton = new JButton("Talk to my pet");
+    private JButton playButton = new JButton("Play with my pet");
 
     public PetPanel(Pet pet, PetTalker talker) {
         this.pet = pet;
@@ -55,11 +57,14 @@ public class PetPanel extends JPanel {
         chatArea.setLineWrap(true);
         chatArea.setWrapStyleWord(true);
         JPanel bottom = new JPanel(new BorderLayout(5, 5));
-        bottom.add(new JScrollPane(chatArea), BorderLayout.CENTER);
-        bottom.add(talkButton, BorderLayout.SOUTH);
+        JPanel buttons = new JPanel(new GridLayout(1, 2, 5, 5));
+        buttons.add(talkButton);
+        buttons.add(playButton);
+        bottom.add(buttons, BorderLayout.SOUTH);
         add(bottom, BorderLayout.SOUTH);
 
         talkButton.addActionListener(e -> talk());
+        playButton.addActionListener(e -> play());
         refresh();
     }
 
@@ -91,5 +96,17 @@ public class PetPanel extends JPanel {
             talkButton.setEnabled(true);
             refresh();
         });
+    }
+    
+        /** Plays with the pet. A pet in recovery refuses, and the exception is shown as a warning. */
+    private void play() {
+        try {
+            pet.playWith();
+            chatArea.setText(pet.getName() + " enjoyed playing with you!");
+            refresh();
+        } catch (PetInRecoveryException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Pet is resting",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
     }
 }

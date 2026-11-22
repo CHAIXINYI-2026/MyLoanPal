@@ -127,6 +127,15 @@ public abstract class Pet {
     public void onMonthEnd(boolean deficit) {
         adjust(deficit ? -8 : 2);
     }
+    
+    /** Playing with the pet gives a small health boost. A pet in recovery must rest instead. */
+    public void playWith() throws PetInRecoveryException {
+        if (isInRecovery()) {
+            throw new PetInRecoveryException(name
+                    + " is in recovery and cannot play. Make 3 on-time loan payments to help it heal.");
+        }
+        changeHealth(1);
+    }
 
     /** A new look unlocks after 7 days in a row of logging. */
     public boolean hasNewLook() {
