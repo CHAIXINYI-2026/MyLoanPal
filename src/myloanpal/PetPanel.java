@@ -31,10 +31,12 @@ public class PetPanel extends JPanel {
     private JTextArea chatArea = new JTextArea(6, 40);
     private JButton talkButton = new JButton("Talk to my pet");
     private JButton playButton = new JButton("Play with my pet");
+    private Runnable onChange;
 
-    public PetPanel(Pet pet, PetTalker talker) {
+    public PetPanel(Pet pet, PetTalker talker, Runnable onChange) {
         this.pet = pet;
         this.talker = talker;
+        this.onChange = onChange;
 
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
@@ -130,6 +132,7 @@ public class PetPanel extends JPanel {
             pet.playWith();
             chatArea.setText(pet.getName() + " enjoyed playing with you!");
             refresh();
+            onChange.run();//save the pet after it changes
         } catch (PetInRecoveryException e) {
             JOptionPane.showMessageDialog(this, e.getMessage(), "Pet is resting",
                     JOptionPane.INFORMATION_MESSAGE);
