@@ -1,0 +1,4 @@
+# Format: userId|role|name|password
+U001|STUDENT|Ali|1234
+U002|STUDENT|Yao Shuxin|1234
+A001|ADMIN|Admin|admin123
