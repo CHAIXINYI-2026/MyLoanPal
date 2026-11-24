@@ -60,12 +60,12 @@ public class SavingsPool {
         this.currentAmount += amount;
     }
 
-    public void withdraw(double amount) throws InvalidInputException {
+    public void withdraw(double amount) throws InvalidInputException, InsufficientBalanceException {
         if (Double.isNaN(amount) || Double.isInfinite(amount) || amount <= 0) {
             throw new InvalidInputException("Withdrawal amount must be a positive number.");
         }
         if (amount > this.currentAmount) {
-            throw new InvalidInputException("Insufficient balance in savings pool: " + goalName);
+            throw new InsufficientBalanceException("Insufficient balance in savings pool: " + goalName);
         }
         this.currentAmount -= amount;
     }

@@ -1,5 +1,6 @@
 package myloanpal;
 
+// Represents a monthly spending budget for a specific user and category.
 public class Budget {
     private String userId;
     private String category;
@@ -40,6 +41,13 @@ public class Budget {
 
     public boolean isExceeded() {
         return spentAmount > limitAmount;
+    }
+    
+    public void checkBudgetExceeded() throws BudgetExceededException {
+        if (spentAmount > limitAmount) {
+            throw new BudgetExceededException(
+                    "Budget exceeded for category '" + category + "' (" + spentAmount + " / " + limitAmount + ").");
+        }
     }
 
     public double getUsagePercentage() {

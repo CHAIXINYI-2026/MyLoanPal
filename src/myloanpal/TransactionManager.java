@@ -1,5 +1,13 @@
 package myloanpal;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.time.LocalDate;
+
 public class TransactionManager {
     private static final int MAX_TRANSACTIONS = 1000;
     private static final int MAX_BUDGETS = 100;
@@ -40,39 +48,35 @@ public class TransactionManager {
         }
     }
 
-    public boolean tryAddTransactionFromStrings(String type, String date, String category,
-                                                String amountStr, String note, String userId) {
-        try {
-            if (type == null || type.trim().isEmpty()) {
-                throw new InvalidInputException("Transaction type cannot be empty.");
-            }
-            if (amountStr == null || amountStr.trim().isEmpty()) {
-                throw new InvalidInputException("Amount cannot be empty.");
-            }
-
-            double amount;
-            try {
-                amount = Double.parseDouble(amountStr.trim());
-            } catch (NumberFormatException e) {
-                throw new InvalidInputException("Amount must be a valid number.");
-            }
-
-            String t = type.trim().toUpperCase();
-            Transaction tx;
-            if ("I".equals(t) || "INCOME".equals(t)) {
-                tx = new Income(date, category, amount, note, userId);
-            } else if ("E".equals(t) || "EXPENSE".equals(t)) {
-                tx = new Expense(date, category, amount, note, userId);
-            } else {
-                throw new InvalidInputException("Transaction type must be Income (I) or Expense (E).");
-            }
-
-            addTransaction(tx);
-            return true;
-        } catch (InvalidInputException e) {
-            System.err.println("[Transaction Error] " + e.getMessage());
-            return false;
+   public boolean tryAddTransactionFromStrings(String type, String date, String category,
+                                                String amountStr, String note, String userId)
+            throws InvalidInputException {
+        if (type == null || type.trim().isEmpty()) {
+            throw new InvalidInputException("Transaction type cannot be empty.");
         }
+        if (amountStr == null || amountStr.trim().isEmpty()) {
+            throw new InvalidInputException("Amount cannot be empty.");
+        }
+
+        double amount;
+        try {
+            amount = Double.parseDouble(amountStr.trim());
+        } catch (NumberFormatException e) {
+            throw new InvalidInputException("Amount must be a valid number.");
+        }
+
+        String t = type.trim().toUpperCase();
+        Transaction tx;
+        if ("I".equals(t) || "INCOME".equals(t)) {
+            tx = new Income(date, category, amount, note, userId);
+        } else if ("E".equals(t) || "EXPENSE".equals(t)) {
+            tx = new Expense(date, category, amount, note, userId);
+        } else {
+            throw new InvalidInputException("Transaction type must be Income (I) or Expense (E).");
+        }
+
+        addTransaction(tx);
+        return true;
     }
 
     public boolean removeTransactionByIndex(int index) throws InvalidInputException {
@@ -185,6 +189,8 @@ public class TransactionManager {
 
     public void recalculateBudgetsForUser(String userId) {
         String target = (userId == null) ? "" : userId.trim();
+        String currentMonth = LocalDate.now().toString().substring(0, 7);
+
         for (int b = 0; b < budgetCount; b++) {
             if (budgets[b].getUserId().equalsIgnoreCase(target)) {
                 budgets[b].resetSpending();
@@ -192,7 +198,8 @@ public class TransactionManager {
                     Transaction tx = transactions[t];
                     if (tx.getUserId().equalsIgnoreCase(target)
                             && tx instanceof Expense
-                            && tx.getCategory().equalsIgnoreCase(budgets[b].getCategory())) {
+                            && tx.getCategory().equalsIgnoreCase(budgets[b].getCategory())
+                            && extractYearMonth(tx.getDate()).equals(currentMonth)) {
                         try {
                             budgets[b].addSpending(tx.getAmount());
                         } catch (InvalidInputException e) {
@@ -203,7 +210,7 @@ public class TransactionManager {
             }
         }
     }
-
+    
     public Budget[] getBudgetsByUser(String userId) {
         String target = (userId == null) ? "" : userId.trim();
         int matchCount = 0;
@@ -323,5 +330,143 @@ public class TransactionManager {
         } catch (InvalidInputException e) {
             System.err.println("[File Load Error] " + e.getMessage());
         }
+    }
+    
+    public void saveAll() {
+        File dir = new File("data");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+
+        writeLinesToFile("data/transactions.txt", getTransactionLines());
+        writeLinesToFile("data/budgets.txt", getBudgetLines());
+        writeLinesToFile("data/savings_pools.txt", getSavingsPoolLines());
+    }
+
+    public void loadAll() {
+        this.transactions = new Transaction[MAX_TRANSACTIONS];
+        this.transactionCount = 0;
+
+        this.budgets = new Budget[MAX_BUDGETS];
+        this.budgetCount = 0;
+
+        this.savingsPools = new SavingsPool[MAX_SAVINGS_POOLS];
+        this.savingsPoolCount = 0;
+
+        String[] seenUsers = new String[MAX_TRANSACTIONS + MAX_BUDGETS + MAX_SAVINGS_POOLS];
+        int seenUserCount = 0;
+
+        File txFile = new File("data/transactions.txt");
+        if (txFile.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(txFile))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    loadTransactionFromLine(line);
+                    Transaction[] allTx = getAllTransactions();
+                    if (allTx.length > 0) {
+                        seenUserCount = markUserSeen(seenUsers, seenUserCount,
+                                allTx[allTx.length - 1].getUserId());
+                    }
+                }
+            } catch (IOException e) {
+                System.err.println("[Load Transactions Error] " + e.getMessage());
+            }
+        }
+
+        File budgetFile = new File("data/budgets.txt");
+        if (budgetFile.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(budgetFile))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    loadBudgetFromLine(line);
+                    if (budgetCount > 0) {
+                        seenUserCount = markUserSeen(seenUsers, seenUserCount,
+                                budgets[budgetCount - 1].getUserId());
+                    }
+                }
+            } catch (IOException e) {
+                System.err.println("[Load Budgets Error] " + e.getMessage());
+            }
+        }
+
+        File poolFile = new File("data/savings_pools.txt");
+        if (poolFile.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(poolFile))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    loadSavingsPoolFromLine(line);
+                    if (savingsPoolCount > 0) {
+                        seenUserCount = markUserSeen(seenUsers, seenUserCount,
+                                savingsPools[savingsPoolCount - 1].getUserId());
+                    }
+                }
+            } catch (IOException e) {
+                System.err.println("[Load Savings Pools Error] " + e.getMessage());
+            }
+        }
+
+        for (int i = 0; i < seenUserCount; i++) {
+            recalculateBudgetsForUser(seenUsers[i]);
+        }
+    }
+
+    private String[] getTransactionLines() {
+        String[] lines = new String[transactionCount];
+        for (int i = 0; i < transactionCount; i++) {
+            lines[i] = transactions[i].toLine();
+        }
+        return lines;
+    }
+
+    private String[] getBudgetLines() {
+        String[] lines = new String[budgetCount];
+        for (int i = 0; i < budgetCount; i++) {
+            lines[i] = budgets[i].toLine();
+        }
+        return lines;
+    }
+
+    private String[] getSavingsPoolLines() {
+        String[] lines = new String[savingsPoolCount];
+        for (int i = 0; i < savingsPoolCount; i++) {
+            lines[i] = savingsPools[i].toLine();
+        }
+        return lines;
+    }
+
+    private void writeLinesToFile(String filePath, String[] lines) {
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
+            for (int i = 0; i < lines.length; i++) {
+                writer.write(lines[i]);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            System.err.println("[Save File Error] " + e.getMessage());
+        }
+    }
+
+    private int markUserSeen(String[] seenUsers, int count, String userId) {
+        if (userId == null || userId.trim().isEmpty()) {
+            return count;
+        }
+        String trimmed = userId.trim();
+        for (int i = 0; i < count; i++) {
+            if (seenUsers[i].equalsIgnoreCase(trimmed)) {
+                return count;
+            }
+        }
+        seenUsers[count] = trimmed;
+        return count + 1;
+    }
+    
+    private String extractYearMonth(String date) {
+        if (date == null) {
+            return "";
+        }
+        String trimmed = date.trim();
+        if (trimmed.length() < 7) {
+            return "";
+        }
+        return trimmed.substring(0, 7);
     }
 }

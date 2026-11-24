@@ -4,8 +4,8 @@ import javax.swing.JFrame;
 import javax.swing.JTabbedPane;
 
 /**
- * The main window. Each feature is one tab. Team members replace the
- * placeholder tabs with their own panels when their features are ready.
+- The main window. Each feature is one tab. Team members replace the
+- placeholder tabs with their own panels when their features are ready.
  */
 public class MainFrame extends JFrame {
 
@@ -15,11 +15,14 @@ public class MainFrame extends JFrame {
         setSize(900, 650);
         setLocationRelativeTo(null);
 
+        TransactionManager txManager = new TransactionManager();
+        txManager.loadAll();
+
         AIHelper ai = new AIHelper();
         Pet pet = new CatPet("U001", "Mochi", 60, 6);   // demo pet until login is connected
 
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Transactions", new PlaceholderPanel("Record income / expense", "PANG ZIXI"));
+        tabs.addTab("Transactions", new TransactionPanel(txManager, "U001"));
         tabs.addTab("Budget & Savings", new PlaceholderPanel("Budget and savings pool", "PANG ZIXI"));
         tabs.addTab("Loan", new PlaceholderPanel("Loan and repayment schedule", "KOIT MAY JIA"));
         tabs.addTab("Simulator", new PlaceholderPanel("Repayment simulator", "KOIT MAY JIA"));
