@@ -1,38 +1,34 @@
 package myloanpal;
 
+import java.awt.BorderLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 
 /**
- * The main window. Each feature is one tab. Team members replace the
- * placeholder tabs with their own panels when their features are ready.
+ * The main window, opened after a successful login. A student sees the
+ * student features and an admin sees the admin tools. Team members replace
+ * the placeholder tabs with their own panels when their features are ready.
  */
 public class MainFrame extends JFrame {
 
-    public MainFrame() {
+    public MainFrame(User user, PetManager petManager) {
         super("MyLoanPal");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(900, 650);
         setLocationRelativeTo(null);
 
+        String userId = user.getUserId();
+        boolean isAdmin = user instanceof Admin;
         AIHelper ai = new AIHelper();
-
-        // Load the pets and set up the pet rules.
-        PetManager petManager = new PetManager();
-        petManager.load();
         PetCoordinator coordinator = new PetCoordinator(petManager);
 
-        Pet pet;
-        try {
-            pet = coordinator.getOrAdoptPet("U001");   // demo student until login is connected
-        } catch (InvalidInputException e) {
-            System.out.println("Could not load the pet: " + e.getMessage());
-            pet = new CatPet("U001", "Mochi", 60, 0);
-        }
-
-        // Save again when the window is closed.
+        // Save the pets when the window is closed.
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -40,14 +36,44 @@ public class MainFrame extends JFrame {
             }
         });
 
+        // Top bar: who is logged in, and the Log out button.
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+        topBar.add(new JLabel("Logged in as " + userId + (isAdmin ? " (Admin)" : " (Student)")),
+                BorderLayout.WEST);
+        JButton logoutButton = new JButton("Log out");
+        logoutButton.addActionListener(e -> {
+            petManager.save();
+            dispose();
+            Main.showLogin();
+        });
+        topBar.add(logoutButton, BorderLayout.EAST);
+
+        // Tabs depend on the role.
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Transactions", new PlaceholderPanel("Record income / expense", "PANG ZIXI"));
-        tabs.addTab("Budget & Savings", new PlaceholderPanel("Budget and savings pool", "PANG ZIXI"));
-        tabs.addTab("Loan", new PlaceholderPanel("Loan and repayment schedule", "KOIT MAY JIA"));
-        tabs.addTab("Simulator", new PlaceholderPanel("Repayment simulator", "KOIT MAY JIA"));
-        tabs.addTab("My Pet", new PetPanel(pet, new PetTalker(ai), () -> petManager.save()));
-        tabs.addTab("Repayment Advice", new AdvicePanel(new RepaymenCoach(ai), "U001"));
-        tabs.addTab("Admin", new PlaceholderPanel("Admin tools", "YAO SHUXIN"));
-        add(tabs);
+        if (isAdmin) {
+            tabs.addTab("Admin", new PlaceholderPanel("Admin tools", "YAO SHUXIN"));
+        } else {
+            tabs.addTab("Transactions", new PlaceholderPanel("Record income / expense", "PANG ZIXI"));
+            tabs.addTab("Budget & Savings", new PlaceholderPanel("Budget and savings pool", "PANG ZIXI"));
+            tabs.addTab("Loan", new PlaceholderPanel("Loan and repayment schedule", "KOIT MAY JIA"));
+            tabs.addTab("Simulator", new PlaceholderPanel("Repayment simulator", "KOIT MAY JIA"));
+
+            Pet pet = null;
+            try {
+                pet = coordinator.getOrAdoptPet(userId);   // a new student adopts a pet
+            } catch (InvalidInputException e) {
+                System.out.println("Could not load the pet: " + e.getMessage());
+            }
+            if (pet != null) {
+                tabs.addTab("My Pet", new PetPanel(pet, new PetTalker(ai), () -> petManager.save()));
+            } else {
+                tabs.addTab("My Pet", new PlaceholderPanel("Pet unavailable", "see the console"));
+            }
+            tabs.addTab("Repayment Advice", new AdvicePanel(new RepaymenCoach(ai), userId));
+        }
+
+        add(topBar, BorderLayout.NORTH);
+        add(tabs, BorderLayout.CENTER);
     }
 }
