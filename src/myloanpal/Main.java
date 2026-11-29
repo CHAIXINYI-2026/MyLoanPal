@@ -4,7 +4,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 /**
- * Entry point of the MyLoanPal application. Opens the main window.
+ * Entry point of the MyLoanPal application. Opens the login window.
  */
 public class Main {
     public static void main(String[] args) {
@@ -20,6 +20,14 @@ public class Main {
         } catch (Exception e) {
             // keep the default look
         }
-        SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
+        SwingUtilities.invokeLater(() -> showLogin());
+    }
+
+    /** Loads the users and pets from the data files and shows the login window. */
+    public static void showLogin() {
+        UserManager userManager = new UserManager();
+        PetManager petManager = new PetManager();
+        petManager.load();
+        new LoginFrame(userManager, petManager).setVisible(true);
     }
 }

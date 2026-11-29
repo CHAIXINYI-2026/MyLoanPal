@@ -24,6 +24,7 @@ public class DevTests {
             System.out.println("3. Pet talks (AI or preset)");
             System.out.println("4. Pet health rules");
             System.out.println("5. Repayment coach");
+            System.out.println("6. Pet coordinator");
             System.out.println("0. Back");
             System.out.print("Choose: ");
             String choice = sc.nextLine().trim();
@@ -33,6 +34,7 @@ public class DevTests {
                 case "3": testPetTalk(); break;
                 case "4": testPetRules(); break;
                 case "5": testCoach(); break;
+                case "6": testCoordinator(); break;
                 case "0": back = true; break;
                 default: System.out.println("Invalid choice.");
             }
@@ -136,5 +138,44 @@ public class DevTests {
         System.out.println();
         System.out.println("--- Case 3: loan already cleared ---");
         System.out.println(coach.advise("U001", 1200.00, 800.00, 400.00, 0.00, 1.0, 180.00));
+    }
+    
+        private static void testCoordinator() {
+        String testFile = "data/test_pets.txt";
+        new java.io.File(testFile).delete();
+        PetManager pm = new PetManager(testFile);
+        PetCoordinator pc = new PetCoordinator(pm);
+
+        try {
+            pc.adopt("T001", "CAT", "Tester");
+            System.out.println("adopted:  " + pm.findByUserId("T001").toLine());
+        } catch (InvalidInputException e) {
+            System.out.println("adopt failed: " + e.getMessage());
+        }
+
+        System.out.println(pc.afterExpense("T001", true));
+        System.out.println(pc.afterPayment("T001", true, true));
+        System.out.println(pc.afterPayment("T001", false, false));
+        System.out.println(pc.afterMonthEnd("T001", true));
+        System.out.println(pc.afterMonthEnd("T001", false));
+        System.out.println(pc.afterLoggedToday("T001", "2026-11-29"));
+        System.out.println(pc.afterLoggedToday("T001", "2026-11-29"));
+
+        try {
+            pc.adopt("T001", "DOG", "Again");
+        } catch (InvalidInputException e) {
+            System.out.println("expected error: " + e.getMessage());
+        }
+        try {
+            pc.adopt("T002", "FISH", "Bubbles");
+        } catch (InvalidInputException e) {
+            System.out.println("expected error: " + e.getMessage());
+        }
+
+        PetManager reloaded = new PetManager(testFile);
+        reloaded.load();
+        Pet p = reloaded.findByUserId("T001");
+        System.out.println("reloaded: " + (p == null ? "not found" : p.toLine()));
+        new java.io.File(testFile).delete();
     }
 }
