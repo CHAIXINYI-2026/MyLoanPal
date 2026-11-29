@@ -19,18 +19,17 @@ public class MainFrame extends JFrame {
 
         AIHelper ai = new AIHelper();
 
-        // Load the pets from pets.txt. A first run creates the demo pet.
+        // Load the pets and set up the pet rules.
         PetManager petManager = new PetManager();
         petManager.load();
-        Pet pet = petManager.findByUserId("U001");   // demo student until login is connected
-        if (pet == null) {
-            pet = new CatPet("U001", "Mochi", 60, 6);
-            try {
-                petManager.add(pet);
-            } catch (InvalidInputException e) {
-                System.out.println(e.getMessage());
-            }
-            petManager.save();
+        PetCoordinator coordinator = new PetCoordinator(petManager);
+
+        Pet pet;
+        try {
+            pet = coordinator.getOrAdoptPet("U001");   // demo student until login is connected
+        } catch (InvalidInputException e) {
+            System.out.println("Could not load the pet: " + e.getMessage());
+            pet = new CatPet("U001", "Mochi", 60, 0);
         }
 
         // Save again when the window is closed.

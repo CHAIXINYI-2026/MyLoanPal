@@ -12,12 +12,22 @@ import java.io.PrintWriter;
  * them from data/pets.txt. Each student has one pet.
  */
 public class PetManager {
-    private static final String FILE = "data/pets.txt";
+    private static final String DEFAULT_FILE = "data/pets.txt";
     private static final int MAX_PETS = 100;
 
+    private String file;
     private Pet[] pets = new Pet[MAX_PETS];
     private int count = 0;
 
+    /** Uses the normal data file. */
+    public PetManager() {
+        this.file = DEFAULT_FILE;
+    }
+
+    /** Uses another file, for tests. */
+    public PetManager(String file) {
+        this.file = file;
+    }
     public int getCount() {
         return count;
     }
@@ -66,7 +76,7 @@ public class PetManager {
     /** Loads the pets from pets.txt. A missing file means no pets yet. Bad lines are skipped. */
     public void load() {
         count = 0;
-        File file = new File(FILE);
+        File file = new File(this.file);
         if (!file.exists()) {
             return;
         }
@@ -94,7 +104,7 @@ public class PetManager {
     public void save() {
         try {
             new File("data").mkdirs();
-            PrintWriter writer = new PrintWriter(new FileWriter(FILE));
+            PrintWriter writer = new PrintWriter(new FileWriter(file));
             for (int i = 0; i < count; i++) {
                 writer.println(pets[i].toLine());
             }
