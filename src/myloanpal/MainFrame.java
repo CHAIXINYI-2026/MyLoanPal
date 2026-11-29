@@ -46,7 +46,7 @@ public class MainFrame extends JFrame {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Transactions", new TransactionPanel(txManager, "U001"));
-        tabs.addTab("Budget & Savings", new PlaceholderPanel("Budget and savings pool", "PANG ZIXI"));
+        tabs.addTab("Budget & Savings", new BudgetSavingsPanel(txManager, "U001"));
         tabs.addTab("Loan", new PlaceholderPanel("Loan and repayment schedule", "KOIT MAY JIA"));
         tabs.addTab("Simulator", new PlaceholderPanel("Repayment simulator", "KOIT MAY JIA"));
         tabs.addTab("My Pet", new PetPanel(pet, new PetTalker(ai), () -> petManager.save()));
