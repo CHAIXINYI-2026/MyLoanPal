@@ -10,6 +10,10 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 
 /**
  * The "Repayment Advice" page. The figures are demo values for now and
@@ -27,6 +31,9 @@ public class AdvicePanel extends JPanel {
     private JTextField minPayField = new JTextField("180.00");
     private JTextArea resultArea = new JTextArea(8, 40);
     private JButton adviceButton = new JButton("Get repayment advice");
+    private TransactionManager transactionManager;
+    private JTextField monthField = new JTextField(new SimpleDateFormat("yyyy-MM").format(new Date()));
+    private JButton fillButton = new JButton("Fill from my transactions");
 
     public AdvicePanel(RepaymenCoach coach, String userId) {
         this.coach = coach;
@@ -49,7 +56,14 @@ public class AdvicePanel extends JPanel {
         form.add(new JLabel("Minimum monthly payment (RM)"));
         form.add(minPayField);
         form.setBorder(BorderFactory.createTitledBorder("Your figures"));
-        add(form, BorderLayout.NORTH);
+        JPanel fillRow = new JPanel(new GridLayout(1, 3, 5, 5));
+        fillRow.add(new JLabel("Month (yyyy-MM)"));
+        fillRow.add(monthField);
+        fillRow.add(fillButton);
+        JPanel top = new JPanel(new BorderLayout(5, 8));
+        top.add(form, BorderLayout.CENTER);
+        top.add(fillRow, BorderLayout.SOUTH);
+        add(top, BorderLayout.NORTH);
 
         resultArea.setEditable(false);
         resultArea.setLineWrap(true);
@@ -60,6 +74,7 @@ public class AdvicePanel extends JPanel {
         add(adviceButton, BorderLayout.SOUTH);
 
         adviceButton.addActionListener(e -> getAdvice());
+        fillButton.addActionListener(e -> fillFromTransactions());
     }
 
     /** Reads the figures, asks the coach, and shows the answer. */
@@ -101,5 +116,48 @@ public class AdvicePanel extends JPanel {
             throw new InvalidInputException(label + " cannot be negative.");
         }
         return value;
+    }
+    
+        /** Gives the page access to the student's transactions. */
+    public void setTransactionManager(TransactionManager transactionManager) {
+        this.transactionManager = transactionManager;
+    }
+
+    /** Fills income, spending and surplus from the student's transactions in the chosen month. */
+    private void fillFromTransactions() {
+        try {
+            if (transactionManager == null) {
+                throw new InvalidInputException("The transactions are not connected to this page.");
+            }
+            String month = monthField.getText().trim();
+            if (month.length() != 7 || month.charAt(4) != '-') {
+                throw new InvalidInputException("Month must follow yyyy-MM format, for example 2026-12.");
+            }
+            Transaction[] list = transactionManager.getTransactionsByUser(userId);
+            double income = 0;
+            double expense = 0;
+            int found = 0;
+            for (int i = 0; i < list.length; i++) {
+                Transaction t = list[i];
+                if (t.getDate().startsWith(month)) {
+                    found++;
+                    if (t instanceof Income) {
+                        income += t.getAmount();
+                    } else if (t instanceof Expense) {
+                        expense += t.getAmount();
+                    }
+                }
+            }
+            if (found == 0) {
+                throw new InvalidInputException("No transactions found for " + month
+                        + ". Add some on the Transactions tab first.");
+            }
+            incomeField.setText(String.format(Locale.US, "%.2f", income));
+            expenseField.setText(String.format(Locale.US, "%.2f", expense));
+            surplusField.setText(String.format(Locale.US, "%.2f", income - expense));
+        } catch (InvalidInputException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Cannot fill the figures",
+                    JOptionPane.WARNING_MESSAGE);
+        }
     }
 }

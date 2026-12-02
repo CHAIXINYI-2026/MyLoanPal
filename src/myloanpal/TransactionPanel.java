@@ -11,6 +11,8 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 // Panel for adding and viewing user transactions and handling validation/budget alerts.
 public class TransactionPanel extends JPanel {
@@ -18,7 +20,7 @@ public class TransactionPanel extends JPanel {
     private String userId;
 
     private JComboBox<String> typeBox = new JComboBox<>(new String[]{"EXPENSE", "INCOME"});
-    private JTextField dateField = new JTextField("2026-11-24");
+    private JTextField dateField = new JTextField(new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
     private JTextField categoryField = new JTextField("Food");
     private JTextField amountField = new JTextField("15.00");
     private JTextField noteField = new JTextField("");

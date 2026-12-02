@@ -10,6 +10,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 
+
 /**
  * The main window, opened after a successful login. A student sees the
  * student features and an admin sees the admin tools. Team members replace
@@ -68,15 +69,29 @@ public class MainFrame extends JFrame {
             } catch (InvalidInputException e) {
                 System.out.println("Could not load the pet: " + e.getMessage());
             }
+            PetPanel petPanel = null;
             if (pet != null) {
-                tabs.addTab("My Pet", new PetPanel(pet, new PetTalker(ai), () -> petManager.save()));
+                petPanel = new PetPanel(pet, new PetTalker(ai), () -> petManager.save());
+                tabs.addTab("My Pet", petPanel);
             } else {
                 tabs.addTab("My Pet", new PlaceholderPanel("Pet unavailable", "see the console"));
             }
-            tabs.addTab("Repayment Advice", new AdvicePanel(new RepaymenCoach(ai), userId));
+
+            AdvicePanel advicePanel = new AdvicePanel(new RepaymenCoach(ai), userId);
+            advicePanel.setTransactionManager(txManager);
+            tabs.addTab("Repayment Advice", advicePanel);
+
+            // Refresh the pet page whenever it is opened.
+            final PetPanel shownPetPanel = petPanel;
+            tabs.addChangeListener(e -> {
+                if (shownPetPanel != null && tabs.getSelectedComponent() == shownPetPanel) {
+                    shownPetPanel.refresh();
+                }
+            });
         }
 
         add(topBar, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
+        }
     }
-}
+
