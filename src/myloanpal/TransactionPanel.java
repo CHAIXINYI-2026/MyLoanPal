@@ -28,6 +28,8 @@ public class TransactionPanel extends JPanel {
     private JButton addButton = new JButton("Add Transaction");
     private JButton saveButton = new JButton("Save All");
     private JTextArea listArea = new JTextArea(10, 45);
+    private JLabel petMessage = new JLabel(" ");
+    private PetCoordinator coordinator;
 
     public TransactionPanel(TransactionManager manager, String userId) {
         this.manager = manager;
@@ -58,7 +60,10 @@ public class TransactionPanel extends JPanel {
         JPanel buttons = new JPanel(new GridLayout(1, 2, 10, 0));
         buttons.add(addButton);
         buttons.add(saveButton);
-        add(buttons, BorderLayout.SOUTH);
+        JPanel south = new JPanel(new BorderLayout(5, 8));
+        south.add(petMessage, BorderLayout.NORTH);
+        south.add(buttons, BorderLayout.CENTER);
+        add(south, BorderLayout.SOUTH);
 
         addButton.addActionListener(e -> handleAddTransaction());
         saveButton.addActionListener(e -> handleSaveAll());
@@ -66,7 +71,7 @@ public class TransactionPanel extends JPanel {
         refreshList();
     }
 
-    // Adds a transaction from form fields and shows alerts for invalid input or budget exceedance.
+        // Adds a transaction from form fields, shows alerts, and lets the pet react.
     private void handleAddTransaction() {
         String type = (String) typeBox.getSelectedItem();
         String date = dateField.getText().trim();
@@ -76,17 +81,49 @@ public class TransactionPanel extends JPanel {
 
         try {
             manager.tryAddTransactionFromStrings(type, date, category, amountStr, note, userId);
-            checkUserBudgetExceeded(category);
-            refreshList();
-            noteField.setText("");
         } catch (InvalidInputException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Invalid Input",
                     JOptionPane.WARNING_MESSAGE);
-        } catch (BudgetExceededException ex) {
-            refreshList();
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Budget Exceeded",
-                    JOptionPane.WARNING_MESSAGE);
+            return;
         }
+
+        boolean overBudget = false;
+        String budgetMessage = null;
+        if ("EXPENSE".equals(type)) {
+            try {
+                checkUserBudgetExceeded(category);
+            } catch (BudgetExceededException ex) {
+                overBudget = true;
+                budgetMessage = ex.getMessage();
+            }
+        }
+
+        refreshList();
+        noteField.setText("");
+        String petText = reactPet(type, date, overBudget);
+        petMessage.setText(petText);
+        if (overBudget) {
+            JOptionPane.showMessageDialog(this, budgetMessage + "\n\n" + petText,
+                    "Budget Exceeded", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    // Lets the main window give this page the pet rules.
+    public void setPetCoordinator(PetCoordinator coordinator) {
+        this.coordinator = coordinator;
+    }
+
+    // Updates the pet after a transaction and returns what happened to its health.
+    private String reactPet(String type, String date, boolean overBudget) {
+        if (coordinator == null) {
+            return "";
+        }
+        String message = "";
+        if ("EXPENSE".equals(type)) {
+            message = coordinator.afterExpense(userId, overBudget);
+        }
+        String streak = coordinator.afterLoggedToday(userId, date);
+        return message.isEmpty() ? streak : message + "  " + streak;
     }
 
     // Checks whether the user's budget for the given category has been exceeded.

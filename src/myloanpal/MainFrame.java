@@ -58,7 +58,9 @@ public class MainFrame extends JFrame {
         if (isAdmin) {
             tabs.addTab("Admin", new PlaceholderPanel("Admin tools", "YAO SHUXIN"));
         } else {
-            tabs.addTab("Transactions", new TransactionPanel(txManager, userId));
+            TransactionPanel transactionPanel = new TransactionPanel(txManager, userId);
+            transactionPanel.setPetCoordinator(coordinator);
+            tabs.addTab("Transactions", transactionPanel);
             tabs.addTab("Budget & Savings", new BudgetSavingsPanel(txManager, userId));
             tabs.addTab("Loan", new PlaceholderPanel("Loan and repayment schedule", "KOIT MAY JIA"));
             tabs.addTab("Simulator", new PlaceholderPanel("Repayment simulator", "KOIT MAY JIA"));
