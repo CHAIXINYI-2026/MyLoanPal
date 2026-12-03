@@ -776,11 +776,11 @@ public class TransactionPanel extends JPanel {
 
         } catch (InvalidInputException ex) {
 
-            JOptionPane.showMessageDialog(
+            MintDialog.showMessageDialog(
                     this,
                     ex.getMessage(),
                     "Invalid Input",
-                    JOptionPane.WARNING_MESSAGE);
+                    MintDialog.WARNING_MESSAGE);
 
             return;
         }
@@ -808,11 +808,11 @@ public class TransactionPanel extends JPanel {
 
         if (overBudget) {
 
-            JOptionPane.showMessageDialog(
+            MintDialog.showMessageDialog(
                     this,
                     budgetMessage + "\n\n" + petText,
                     "Budget Exceeded",
-                    JOptionPane.WARNING_MESSAGE);
+                    MintDialog.WARNING_MESSAGE);
         }
     }
 
@@ -820,6 +820,10 @@ public class TransactionPanel extends JPanel {
     private void searchTransactions() {
 
         String keyword = searchField.getText().trim();
+
+        if (keyword.equals("Search by category or note...")) {
+            keyword = "";
+        }
 
         if (keyword.isEmpty()) {
             sorter.setRowFilter(null);
@@ -839,11 +843,11 @@ public class TransactionPanel extends JPanel {
 
         if (selectedRow == -1) {
 
-            JOptionPane.showMessageDialog(
+            MintDialog.showMessageDialog(
                     this,
                     "Please select a transaction first.",
                     "No Selection",
-                    JOptionPane.INFORMATION_MESSAGE);
+                    MintDialog.INFORMATION_MESSAGE);
 
             return;
         }
@@ -854,13 +858,13 @@ public class TransactionPanel extends JPanel {
         Transaction selectedTransaction =
                 displayedTransactions[modelRow];
 
-        int confirm = JOptionPane.showConfirmDialog(
+        int confirm = MintDialog.showConfirmDialog(
                 this,
                 "Are you sure you want to delete this transaction?",
                 "Confirm Delete",
-                JOptionPane.YES_NO_OPTION);
+                MintDialog.YES_NO_OPTION);
 
-        if (confirm != JOptionPane.YES_OPTION) {
+        if (confirm != MintDialog.YES_OPTION) {
             return;
         }
 
@@ -873,7 +877,7 @@ public class TransactionPanel extends JPanel {
                 try {
                     manager.removeTransactionByIndex(i);
                 } catch (InvalidInputException ex) {
-                    JOptionPane.showMessageDialog(this, ex.getMessage());
+                    MintDialog.showMessageDialog(this, ex.getMessage());
                 }
 
                 break;
@@ -986,11 +990,11 @@ private String reactPet(String type, String date,
 
             manager.saveAll();
 
-            JOptionPane.showMessageDialog(
+            MintDialog.showMessageDialog(
                     this,
                     "Saved all data to data/ folder.",
                     "Saved",
-                    JOptionPane.INFORMATION_MESSAGE);
+                    MintDialog.INFORMATION_MESSAGE);
         }
     }
 
