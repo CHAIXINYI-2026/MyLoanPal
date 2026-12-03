@@ -1,4 +1,3 @@
-
 package myloanpal;
 
 import java.awt.BorderLayout;
@@ -12,14 +11,18 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
-import javax.swing.SwingConstants;
 
 public class MainFrame extends JFrame {
 
-    // MyLoanPal theme colors
-    private final Color LIGHT_BLUE = new Color(223, 243, 233);
-    private final Color LIGHT_GREEN = new Color(205, 224, 209);
-    private final Color DARK_BLUE = new Color(70, 86, 77);
+    private final Color LIGHT_BLUE =
+            new Color(223, 243, 233);
+
+    private final Color LIGHT_GREEN =
+            new Color(205, 224, 209);
+
+    private final Color DARK_BLUE =
+            new Color(70, 86, 77);
+
     private final Color WHITE = Color.WHITE;
 
     public MainFrame(User user, PetManager petManager) {
@@ -28,75 +31,112 @@ public class MainFrame extends JFrame {
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1100, 750);
-        setMinimumSize(new java.awt.Dimension(900, 650));
+
+        setMinimumSize(
+                new java.awt.Dimension(900, 650));
+
         setLocationRelativeTo(null);
 
         // Load transactions
-        TransactionManager txManager = new TransactionManager();
+        TransactionManager txManager =
+                new TransactionManager();
+
         txManager.loadAll();
 
         String userId = user.getUserId();
-        boolean isAdmin = user instanceof Admin;
+
+        boolean isAdmin =
+                user instanceof Admin;
 
         AIHelper ai = new AIHelper();
-        PetCoordinator coordinator = new PetCoordinator(petManager);
 
-        // Save pets when the window closes
+        PetCoordinator coordinator =
+                new PetCoordinator(petManager);
+
+        // Save pets when closing
         addWindowListener(new WindowAdapter() {
+
             @Override
             public void windowClosing(WindowEvent e) {
                 petManager.save();
             }
         });
 
-        // Main background
-        JPanel mainPanel = new JPanel(new BorderLayout());
+        JPanel mainPanel =
+                new JPanel(new BorderLayout());
+
         mainPanel.setBackground(LIGHT_BLUE);
 
         // Top bar
-        JPanel topBar = new JPanel(new BorderLayout());
-        topBar.setBackground(LIGHT_GREEN);
-        topBar.setBorder(
-                BorderFactory.createEmptyBorder(12, 18, 12, 18));
+        JPanel topBar =
+                new JPanel(new BorderLayout());
 
-        JLabel welcomeLabel = new JLabel(
-                "Welcome to MyLoanPal  |  Logged in as "
-                + userId
-                + (isAdmin ? " (Admin)" : " (Student)"));
+        topBar.setBackground(LIGHT_GREEN);
+
+        topBar.setBorder(
+                BorderFactory.createEmptyBorder(
+                        12, 18, 12, 18));
+
+        JLabel welcomeLabel =
+                new JLabel(
+                        "Welcome to MyLoanPal  |  Logged in as "
+                        + userId
+                        + (isAdmin
+                                ? " (Admin)"
+                                : " (Student)"));
 
         welcomeLabel.setFont(
                 new Font("Segoe UI", Font.BOLD, 15));
-        welcomeLabel.setForeground(new Color(55, 82, 65));
 
-        topBar.add(welcomeLabel, BorderLayout.WEST);
+        welcomeLabel.setForeground(
+                new Color(55, 82, 65));
 
-        JButton logoutButton = new JButton("Log out");
+        topBar.add(
+                welcomeLabel, BorderLayout.WEST);
+
+        JButton logoutButton =
+                new JButton("Log out");
+
         logoutButton.setFont(
                 new Font("Segoe UI", Font.BOLD, 13));
+
         logoutButton.setBackground(WHITE);
         logoutButton.setForeground(DARK_BLUE);
+
         logoutButton.setFocusPainted(false);
+
         logoutButton.setBorder(
                 BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(new Color(190, 215, 195), 1),
-                        BorderFactory.createEmptyBorder(8, 20, 8, 20)));
+                        BorderFactory.createLineBorder(
+                                new Color(190, 215, 195), 1),
+                        BorderFactory.createEmptyBorder(
+                                8, 20, 8, 20)));
 
         logoutButton.addActionListener(e -> {
+
             petManager.save();
+
             dispose();
+
             Main.showLogin();
         });
 
-        topBar.add(logoutButton, BorderLayout.EAST);
+        topBar.add(
+                logoutButton, BorderLayout.EAST);
 
         // Tabs
-        JTabbedPane tabs = new JTabbedPane();
+        JTabbedPane tabs =
+                new JTabbedPane();
 
-        tabs.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tabs.setFont(
+                new Font("Segoe UI", Font.PLAIN, 13));
+
         tabs.setBackground(LIGHT_BLUE);
         tabs.setForeground(DARK_BLUE);
+
         tabs.setBorder(
-                BorderFactory.createEmptyBorder(5, 5, 5, 5));
+                BorderFactory.createEmptyBorder(
+                        5, 5, 5, 5));
 
         if (isAdmin) {
 
@@ -108,52 +148,77 @@ public class MainFrame extends JFrame {
 
         } else {
 
+            // Get current user's pet
+            Pet pet = null;
+
+            try {
+
+                pet = coordinator.getOrAdoptPet(userId);
+
+            } catch (InvalidInputException e) {
+
+                System.out.println(
+                        "Could not load the pet: "
+                        + e.getMessage());
+            }
+
+            final Pet currentPet = pet;
+
+            // Transactions
             TransactionPanel transactionPanel =
-                    new TransactionPanel(txManager, userId);
+                    new TransactionPanel(
+                            txManager,
+                            userId);
 
-            transactionPanel.setPetCoordinator(coordinator);
-
-            tabs.addTab("Transactions", transactionPanel);
+            transactionPanel.setPetCoordinator(
+                    coordinator);
 
             tabs.addTab(
-                    "Budget & Savings",
-                    new BudgetSavingsPanel(txManager, userId));
+                    "Transactions",
+                    transactionPanel);
 
+            // Budget & Savings
+            // No Coins reward functions in this page.
+                tabs.addTab(
+            "Budget & Savings",
+            new BudgetSavingsPanel(
+                    txManager,
+                    userId));
+
+            // Loan
             tabs.addTab(
                     "Loan",
                     new PlaceholderPanel(
                             "Loan and repayment schedule",
                             "KOIT MAY JIA"));
 
+            // Simulator
             tabs.addTab(
                     "Simulator",
                     new PlaceholderPanel(
                             "Repayment simulator",
                             "KOIT MAY JIA"));
 
-            // Pet
-            Pet pet = null;
+            // My Pet
+            final PetPanel petPanel;
 
-            try {
-                pet = coordinator.getOrAdoptPet(userId);
-            } catch (InvalidInputException e) {
-                System.out.println(
-                        "Could not load the pet: "
-                        + e.getMessage());
-            }
-
-            PetPanel petPanel = null;
-
-            if (pet != null) {
+            if (currentPet != null) {
 
                 petPanel = new PetPanel(
-                        pet,
+                        currentPet,
                         new PetTalker(ai),
-                        () -> petManager.save());
+                        () -> petManager.save(),
+                        txManager,
+                        petManager,
+                        userId);
 
-                tabs.addTab("My Pet", petPanel);
+                tabs.addTab(
+                        "My Pet",
+                        petPanel);
 
             } else {
+
+                petPanel = null;
 
                 tabs.addTab(
                         "My Pet",
@@ -168,28 +233,33 @@ public class MainFrame extends JFrame {
                             new RepaymenCoach(ai),
                             userId);
 
-            advicePanel.setTransactionManager(txManager);
+            advicePanel.setTransactionManager(
+                    txManager);
 
-            tabs.addTab("Repayment Advice", advicePanel);
+            tabs.addTab(
+                    "Repayment Advice",
+                    advicePanel);
 
-            // Refresh pet when its tab is opened
-            final PetPanel shownPetPanel = petPanel;
-
+            // Refresh pet when opening My Pet
             tabs.addChangeListener(e -> {
 
-                if (shownPetPanel != null
-                        && tabs.getSelectedComponent()
-                        == shownPetPanel) {
+                if (petPanel != null
+                        && tabs.getSelectedComponent() == petPanel) {
 
-                    shownPetPanel.refresh();
+                    petPanel.refresh();
                 }
             });
         }
 
-        mainPanel.add(topBar, BorderLayout.NORTH);
-        mainPanel.add(tabs, BorderLayout.CENTER);
+        mainPanel.add(
+                topBar, BorderLayout.NORTH);
+
+        mainPanel.add(
+                tabs, BorderLayout.CENTER);
 
         add(mainPanel);
-        MintTheme.applyTo(this.getContentPane());
+
+        MintTheme.applyTo(
+                this.getContentPane());
     }
 }

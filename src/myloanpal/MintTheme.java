@@ -380,6 +380,12 @@ public class MintTheme {
 
     // ==================== 6. 糖果圆角健康进度条（自动同步猫猫心情） ====================
     private static void styleProgressBar(JProgressBar bar) {
+        
+        // Keep Monthly Budget Mission's custom progress bar
+        if (bar.getString() != null
+                && bar.getString().contains("%")) {
+            return;
+        }
         bar.setPreferredSize(new Dimension(bar.getPreferredSize().width, 28));
         bar.setBorderPainted(false);
         bar.setOpaque(false);

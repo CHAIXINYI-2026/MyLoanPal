@@ -1,63 +1,67 @@
+
 package myloanpal;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+
 /**
- * Abstract parent of all pets. Holds health and streak, and defines
- * the behaviour that each pet personality must provide.
+ * Abstract parent of all pets.
  */
 public abstract class Pet {
+
     public static final int MAX_HEALTH = 100;
+    public static final int MAX_HUNGER = 100;
+    public static final int STARTING_COINS = 200;
+    public static final int DAILY_CHECK_IN_REWARD = 10;
+    public static final int MONTHLY_BUDGET_REWARD = 20;
 
     private String userId;
     private String name;
     private int health;
+    private int hunger;
+    private int coins;
     private int streakDays;
-    private int lineCounter = 0;   // rotates through the preset lines
+    private int lineCounter = 0;
+
+    private int recoveryPayments = 0;
+
+    // Daily Check-in record
+    private String lastCheckInDate = "";
+
+    // Stores all months that have received a budget reward.
+    // Example: 2026-01,2026-02
+    private String claimedBudgetRewardMonths = "";
 
     public Pet(String userId, String name, int health, int streakDays) {
         this.userId = userId;
         this.name = name;
         this.health = clamp(health);
+        this.hunger = MAX_HUNGER;
+        this.coins = STARTING_COINS;
         this.streakDays = streakDays;
     }
 
-    // ---------- abstract methods: every pet must override these ----------
-    /** Returns the type word used in pets.txt, e.g. CAT. */
     public abstract String getPetType();
-
-    /** Returns a short personality description, also used in AI prompts. */
     public abstract String getPersonality();
-
-    /** Returns a one-line ASCII face that matches the current mood. */
     public abstract String getAsciiFace();
-
-    /** Preset reaction to a loan repayment. */
     public abstract String reactToPayment(boolean onTime);
-
-    /** Preset reaction to spending. */
     public abstract String reactToSpending(boolean overBudget);
 
-    // ---------- shared behaviour ----------
-    /** Adds delta to health and keeps it between 0 and 100. */
     public void changeHealth(int delta) {
         health = clamp(health + delta);
     }
 
-    /** A pet with 0 health is in recovery. */
     public boolean isInRecovery() {
         return health == 0;
     }
 
-    /** Returns HAPPY, OKAY or SICK from the health value. */
     public String getMood() {
-        if (health >= 70) {
-            return "HAPPY";
-        } else if (health >= 30) {
-            return "OKAY";
-        }
+        if (health >= 70) return "HAPPY";
+        else if (health >= 30) return "OKAY";
         return "SICK";
     }
 
-    /** Picks the next preset line in turn, so the pet does not repeat itself. */
     protected String nextLine(String[] lines) {
         String line = lines[lineCounter % lines.length];
         lineCounter++;
@@ -65,48 +69,155 @@ public abstract class Pet {
     }
 
     private int clamp(int value) {
-        if (value < 0) {
-            return 0;
-        }
-        if (value > MAX_HEALTH) {
-            return MAX_HEALTH;
-        }
+        if (value < 0) return 0;
+        if (value > MAX_HEALTH) return MAX_HEALTH;
         return value;
     }
 
-        // ---------- health rules ----------
-    private int recoveryPayments = 0;   // on-time payments made while in recovery
+    // Hunger
+    public int getHunger() {
+        return hunger;
+    }
 
-    /** Raises health normally, but a pet in recovery can only heal through on-time payments. */
-    private void adjust(int delta) {
-        if (isInRecovery() && delta > 0) {
-            return;
+    public void setHunger(int hunger) {
+        if (hunger < 0) {
+            this.hunger = 0;
+        } else if (hunger > MAX_HUNGER) {
+            this.hunger = MAX_HUNGER;
+        } else {
+            this.hunger = hunger;
         }
+    }
+
+    public boolean isFull() {
+        return hunger >= MAX_HUNGER;
+    }
+
+    public void changeHunger(int delta) {
+        setHunger(hunger + delta);
+    }
+
+    // Coins
+    public int getCoins() {
+        return coins;
+    }
+
+    public void setCoins(int coins) {
+        this.coins = Math.max(0, coins);
+    }
+
+    public void addCoins(int amount) {
+        if (amount > 0) {
+            coins += amount;
+        }
+    }
+
+    public boolean spendCoins(int amount) {
+        if (amount <= 0 || coins < amount) {
+            return false;
+        }
+
+        coins -= amount;
+        return true;
+    }
+
+    // Daily Check-in
+    public boolean canCheckInToday() {
+        String today = LocalDate.now().toString();
+        return !today.equals(lastCheckInDate);
+    }
+
+    public boolean claimDailyCheckIn() {
+        if (!canCheckInToday()) {
+            return false;
+        }
+
+        addCoins(DAILY_CHECK_IN_REWARD);
+        lastCheckInDate = LocalDate.now().toString();
+
+        return true;
+    }
+
+    // Monthly Budget Mission
+    public boolean hasClaimedBudgetReward(String monthKey) {
+        if (monthKey == null || monthKey.trim().isEmpty()) {
+            return false;
+        }
+
+        String[] months = claimedBudgetRewardMonths.split(",");
+
+        for (int i = 0; i < months.length; i++) {
+            if (months[i].equals(monthKey.trim())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public boolean canClaimBudgetReward(String monthKey) {
+        if (monthKey == null || monthKey.trim().isEmpty()) {
+            return false;
+        }
+
+        try {
+            YearMonth selectedMonth = YearMonth.parse(monthKey.trim());
+
+            // Current and future months cannot receive rewards.
+            if (!selectedMonth.isBefore(YearMonth.now())) {
+                return false;
+            }
+
+            return !hasClaimedBudgetReward(monthKey);
+
+        } catch (DateTimeParseException e) {
+            return false;
+        }
+    }
+
+    public boolean claimBudgetReward(String monthKey) {
+        if (!canClaimBudgetReward(monthKey)) {
+            return false;
+        }
+
+        String month = monthKey.trim();
+
+        addCoins(MONTHLY_BUDGET_REWARD);
+
+        if (claimedBudgetRewardMonths.isEmpty()) {
+            claimedBudgetRewardMonths = month;
+        } else {
+            claimedBudgetRewardMonths += "," + month;
+        }
+
+        return true;
+    }
+
+    // Health and pet activities
+    private void adjust(int delta) {
+        if (isInRecovery() && delta > 0) return;
         changeHealth(delta);
     }
 
-    /** A logged expense: over budget hurts, staying within budget helps a little. */
     public void onExpense(boolean overBudget) {
         adjust(overBudget ? -5 : 1);
     }
 
-    /** The student logged a transaction today: the streak grows. */
     public void onLoggedToday() {
         streakDays++;
         adjust(1);
     }
 
-    /** The student missed logging for more than 3 days: the streak is lost. */
     public void onMissedLogging() {
         streakDays = 0;
         adjust(-3);
     }
 
-    /** A loan repayment. Paying extra gives a bigger boost; late payment hurts. */
     public void onPayment(boolean onTime, boolean paidExtra) {
         if (isInRecovery()) {
             if (onTime) {
                 recoveryPayments++;
+
                 if (recoveryPayments >= 3) {
                     changeHealth(30);
                     recoveryPayments = 0;
@@ -116,6 +227,7 @@ public abstract class Pet {
             }
             return;
         }
+
         if (onTime) {
             adjust(paidExtra ? 8 : 4);
         } else {
@@ -123,59 +235,143 @@ public abstract class Pet {
         }
     }
 
-    /** Month end: a deficit (spent more than earned) hurts, a surplus helps. */
     public void onMonthEnd(boolean deficit) {
         adjust(deficit ? -8 : 2);
     }
-    
-    /** Playing with the pet gives a small health boost. A pet in recovery must rest instead. */
+
     public void playWith() throws PetInRecoveryException {
         if (isInRecovery()) {
             throw new PetInRecoveryException(name
-                    + " is in recovery and cannot play. Make 3 on-time loan payments to help it heal.");
+                    + " is in recovery and cannot play. "
+                    + "Make 3 on-time loan payments to help it heal.");
         }
+
         changeHealth(1);
     }
 
-    /** A new look unlocks after 7 days in a row of logging. */
+    public boolean feed() {
+        if (isInRecovery()) return false;
+        if (isFull()) return false;
+
+        changeHunger(20);
+        return true;
+    }
+
     public boolean hasNewLook() {
         return streakDays >= 7;
     }
-    
-    // ---------- file support (format: userId|petType|petName|health|streakDays) ----------
+
+    // Save all pet information
     public String toLine() {
-        return userId + "|" + getPetType() + "|" + name + "|" + health + "|" + streakDays;
+        return userId + "|" + getPetType() + "|" + name
+                + "|" + health + "|" + streakDays
+                + "|" + hunger + "|" + coins
+                + "|" + lastCheckInDate
+                + "|" + claimedBudgetRewardMonths;
     }
 
-    /** Builds a pet from one line of pets.txt. */
-    public static Pet fromLine(String line) throws InvalidInputException {
+    // Read old and new pet data formats
+    public static Pet fromLine(String line)
+            throws InvalidInputException {
+
         String[] f = line.split("\\|", -1);
-        if (f.length != 5) {
+
+        if (f.length < 5 || f.length > 9) {
             throw new InvalidInputException("Bad pet line: " + line);
         }
+
         int health;
         int streak;
+        int hunger = MAX_HUNGER;
+        int coins = STARTING_COINS;
+
+        String checkInDate = "";
+        String claimedMonths = "";
+
         try {
             health = Integer.parseInt(f[3].trim());
             streak = Integer.parseInt(f[4].trim());
+
+            if (f.length >= 6) {
+                hunger = Integer.parseInt(f[5].trim());
+            }
+
+            if (f.length >= 7) {
+                coins = Integer.parseInt(f[6].trim());
+            }
+
+            if (f.length >= 8) {
+                checkInDate = f[7].trim();
+
+                if (!checkInDate.isEmpty()) {
+                    LocalDate.parse(checkInDate);
+                }
+            }
+
+            if (f.length >= 9) {
+                claimedMonths = f[8].trim();
+
+                if (!claimedMonths.isEmpty()) {
+                    String[] months = claimedMonths.split(",");
+
+                    for (int i = 0; i < months.length; i++) {
+                        YearMonth.parse(months[i]);
+                    }
+                }
+            }
+
         } catch (NumberFormatException e) {
-            throw new InvalidInputException("Bad number in pet line: " + line);
+            throw new InvalidInputException(
+                    "Bad number in pet line: " + line);
+
+        } catch (DateTimeParseException e) {
+            throw new InvalidInputException(
+                    "Bad date in pet line: " + line);
         }
+
         String type = f[1].trim();
+
+        Pet pet;
+
         if (type.equals("CAT")) {
-            return new CatPet(f[0], f[2], health, streak);
+            pet = new CatPet(f[0], f[2], health, streak);
+
         } else if (type.equals("TURTLE")) {
-            return new TurtlePet(f[0], f[2], health, streak);
+            pet = new TurtlePet(f[0], f[2], health, streak);
+
         } else if (type.equals("DOG")) {
-            return new DogPet(f[0], f[2], health, streak);
+            pet = new DogPet(f[0], f[2], health, streak);
+
+        } else {
+            throw new InvalidInputException("Unknown pet type: " + type);
         }
-        throw new InvalidInputException("Unknown pet type: " + type);
+
+        pet.setHunger(hunger);
+        pet.setCoins(coins);
+        pet.lastCheckInDate = checkInDate;
+        pet.claimedBudgetRewardMonths = claimedMonths;
+
+        return pet;
     }
 
-    // ---------- getters and setters ----------
-    public String getUserId() { return userId; }
-    public String getName() { return name; }
-    public int getHealth() { return health; }
-    public int getStreakDays() { return streakDays; }
-    public void setStreakDays(int streakDays) { this.streakDays = streakDays; }
+    // Getters and setters
+    public String getUserId() {
+        return userId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getHealth() {
+        return health;
+    }
+
+    public int getStreakDays() {
+        return streakDays;
+    }
+
+    public void setStreakDays(int streakDays) {
+        this.streakDays = streakDays;
+    }
 }
