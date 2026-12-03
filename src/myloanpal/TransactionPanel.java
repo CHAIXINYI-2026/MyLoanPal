@@ -1,4 +1,3 @@
-
 package myloanpal;
 
 import java.awt.*;
@@ -28,7 +27,14 @@ public class TransactionPanel extends JPanel {
     private JTextField dateField =
             new JTextField(new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
 
-    private JTextField categoryField = new JTextField("Food");
+    private static final String[] CATEGORIES = {
+        "Food", "Transport", "Education", "Shopping",
+        "Entertainment", "Bills", "Others"
+    };
+
+    private JComboBox<String> categoryBox =
+            new JComboBox<>(CATEGORIES);
+
     private JTextField amountField = new JTextField("15.00");
     private JTextField noteField = new JTextField("");
     private JTextField searchField = new JTextField();
@@ -39,7 +45,6 @@ public class TransactionPanel extends JPanel {
     private JButton deleteButton = new JButton("Delete Selected");
 
     // Labels
-    
     private JLabel petMessage =
             new JLabel("Mochi is ready to help you!");
 
@@ -134,15 +139,16 @@ public class TransactionPanel extends JPanel {
 
         styleInput(typeBox);
         styleInput(dateField);
-        styleInput(categoryField);
+        styleInput(categoryBox);
         styleInput(amountField);
         styleInput(noteField);
 
-        styleTypeDropdown();
+        styleDropdown(typeBox, 2);
+        styleDropdown(categoryBox, 7);
 
         form.add(typeBox);
         form.add(dateField);
-        form.add(categoryField);
+        form.add(categoryBox);
         form.add(amountField);
         form.add(noteField);
 
@@ -177,10 +183,6 @@ public class TransactionPanel extends JPanel {
         JLabel tableTitle = createTitle("My Transactions");
         tableTitle.setFont(new Font("Segoe UI", Font.BOLD, 21));
 
-        
-        
-        
-        
         // Search field design
         searchField.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         searchField.setForeground(MUTED);
@@ -188,11 +190,9 @@ public class TransactionPanel extends JPanel {
         searchField.setBorder(BorderFactory.createEmptyBorder());
         searchField.setToolTipText("Search category or note");
 
-        // Set placeholder text
         String placeholder = "Search by category or note...";
         searchField.setText(placeholder);
 
-        // Add focus listener for placeholder
         searchField.addFocusListener(new java.awt.event.FocusAdapter() {
 
             @Override
@@ -214,23 +214,19 @@ public class TransactionPanel extends JPanel {
             }
         });
 
-        // Create a custom search icon
         JComponent searchIcon = new JComponent() {
 
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                // Make icon edges smooth
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
 
-                // Set icon color and line thickness
                 g2.setColor(new Color(125, 153, 133));
                 g2.setStroke(new BasicStroke(1.8f));
 
-                // Draw magnifying glass
                 g2.drawOval(3, 4, 11, 11);
                 g2.drawLine(13, 14, 19, 20);
 
@@ -238,27 +234,22 @@ public class TransactionPanel extends JPanel {
             }
         };
 
-        // Set icon size
         searchIcon.setPreferredSize(new Dimension(22, 25));
 
-        // Create rounded search panel
         JPanel searchPanel = new JPanel(new BorderLayout(8, 0)) {
 
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                // Make rounded corners smooth
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
 
-                // Draw light green background
                 g2.setColor(new Color(247, 250, 247));
                 g2.fillRoundRect(
                         0, 0, getWidth(), getHeight(), 14, 14);
 
-                // Draw thin green border
                 g2.setColor(new Color(205, 220, 207));
                 g2.setStroke(new BasicStroke(1f));
                 g2.drawRoundRect(
@@ -270,25 +261,17 @@ public class TransactionPanel extends JPanel {
             }
         };
 
-        // Keep panel transparent
         searchPanel.setOpaque(false);
+        searchPanel.setBorder(new EmptyBorder(5, 12, 5, 12));
 
-        // Add inner spacing
-        searchPanel.setBorder(
-                new EmptyBorder(5, 12, 5, 12));
-
-        // Add icon and search field
         searchPanel.add(searchIcon, BorderLayout.WEST);
         searchPanel.add(searchField, BorderLayout.CENTER);
 
-        // Set search box size
         searchPanel.setPreferredSize(new Dimension(260, 43));
         searchPanel.setMinimumSize(new Dimension(260, 43));
 
-        // Add title and search box to table header
         tableHeader.add(tableTitle, BorderLayout.WEST);
         tableHeader.add(searchPanel, BorderLayout.EAST);
-
 
         String[] columns = {
             "#", "Type", "Date", "Category", "Amount (RM)", "Note"
@@ -311,7 +294,6 @@ public class TransactionPanel extends JPanel {
         transactionTable.setSelectionBackground(LIGHT_GREEN);
         transactionTable.setSelectionForeground(DARK_GREEN);
 
-        // Table grid lines
         transactionTable.setShowVerticalLines(true);
         transactionTable.setShowHorizontalLines(true);
         transactionTable.setIntercellSpacing(new Dimension(1, 1));
@@ -323,7 +305,6 @@ public class TransactionPanel extends JPanel {
         transactionTable.setSelectionMode(
                 ListSelectionModel.SINGLE_SELECTION);
 
-        // TABLE HEADER DESIGN
         transactionTable.getTableHeader().setFont(
                 new Font("Segoe UI", Font.BOLD, 13));
 
@@ -334,7 +315,6 @@ public class TransactionPanel extends JPanel {
 
         transactionTable.getTableHeader().setReorderingAllowed(false);
 
-        // Header column separators
         transactionTable.getTableHeader().setDefaultRenderer(
                 new DefaultTableCellRenderer() {
 
@@ -355,7 +335,6 @@ public class TransactionPanel extends JPanel {
                 label.setBackground(LIGHT_GREEN);
                 label.setOpaque(true);
 
-                // Vertical separator and bottom line
                 label.setBorder(
                         BorderFactory.createMatteBorder(
                                 0, 0, 1, 1, GRID_GREEN));
@@ -366,7 +345,6 @@ public class TransactionPanel extends JPanel {
             }
         });
 
-        // Table column widths
         transactionTable.getColumnModel().getColumn(0).setPreferredWidth(45);
         transactionTable.getColumnModel().getColumn(1).setPreferredWidth(90);
         transactionTable.getColumnModel().getColumn(2).setPreferredWidth(115);
@@ -374,7 +352,6 @@ public class TransactionPanel extends JPanel {
         transactionTable.getColumnModel().getColumn(4).setPreferredWidth(110);
         transactionTable.getColumnModel().getColumn(5).setPreferredWidth(200);
 
-        // Custom row design
         transactionTable.setDefaultRenderer(
                 Object.class, new DefaultTableCellRenderer() {
 
@@ -402,12 +379,10 @@ public class TransactionPanel extends JPanel {
                     label.setForeground(DARK_GREEN);
                 }
 
-                // Row number
                 if (column == 0 && !isSelected) {
                     label.setForeground(MUTED);
                 }
 
-                // Income and Expense colors
                 if (column == 1 && !isSelected) {
 
                     if ("INCOME".equals(value)) {
@@ -438,7 +413,6 @@ public class TransactionPanel extends JPanel {
         tableScroll.setHorizontalScrollBarPolicy(
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 
-        // Delete button
         JPanel deletePanel = new JPanel(
                 new FlowLayout(FlowLayout.RIGHT, 0, 0));
         deletePanel.setOpaque(false);
@@ -454,7 +428,6 @@ public class TransactionPanel extends JPanel {
         JPanel bottom = new JPanel(new GridLayout(1, 2, 15, 0));
         bottom.setOpaque(false);
 
-        // Mochi message card
         JPanel petCard = createCard();
         petCard.setLayout(new BorderLayout(0, 12));
         petCard.setBorder(new EmptyBorder(18, 20, 18, 20));
@@ -468,7 +441,6 @@ public class TransactionPanel extends JPanel {
         petCard.add(petTitle, BorderLayout.NORTH);
         petCard.add(petMessage, BorderLayout.CENTER);
 
-        // Monthly summary card
         JPanel summaryCard = createCard();
         summaryCard.setLayout(new GridLayout(4, 2, 10, 8));
         summaryCard.setBorder(new EmptyBorder(18, 20, 18, 20));
@@ -592,21 +564,21 @@ public class TransactionPanel extends JPanel {
         refreshList();
     }
 
-    // STYLE TYPE DROPDOWN
-    private void styleTypeDropdown() {
+    // STYLE DROPDOWN (Type & Category)
+    private void styleDropdown(JComboBox<String> box, int maxRows) {
 
-        typeBox.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        typeBox.setForeground(DARK_GREEN);
-        typeBox.setBackground(Color.WHITE);
-        typeBox.setOpaque(true);
-        typeBox.setFocusable(false);
-        typeBox.setMaximumRowCount(2);
-        typeBox.setPreferredSize(new Dimension(150, 45));
+        box.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        box.setForeground(DARK_GREEN);
+        box.setBackground(Color.WHITE);
+        box.setOpaque(true);
+        box.setFocusable(false);
+        box.setMaximumRowCount(maxRows);
+        box.setPreferredSize(new Dimension(150, 45));
 
-        typeBox.setBorder(
+        box.setBorder(
                 BorderFactory.createLineBorder(LIGHT_GREEN, 1));
 
-        typeBox.setUI(new BasicComboBoxUI() {
+        box.setUI(new BasicComboBoxUI() {
 
             @Override
             public void paintCurrentValueBackground(
@@ -663,10 +635,10 @@ public class TransactionPanel extends JPanel {
             }
         });
 
-        typeBox.setBackground(Color.WHITE);
-        typeBox.setOpaque(true);
+        box.setBackground(Color.WHITE);
+        box.setOpaque(true);
 
-        typeBox.setRenderer(new DefaultListCellRenderer() {
+        box.setRenderer(new DefaultListCellRenderer() {
 
             @Override
             public Component getListCellRendererComponent(
@@ -765,7 +737,7 @@ public class TransactionPanel extends JPanel {
 
         String type = (String) typeBox.getSelectedItem();
         String date = dateField.getText().trim();
-        String category = categoryField.getText().trim();
+        String category = (String) categoryBox.getSelectedItem();
         String amount = amountField.getText().trim();
         String note = noteField.getText().trim();
 
@@ -886,11 +858,10 @@ public class TransactionPanel extends JPanel {
 
         refreshList();
 
-        // Show Mochi's message after deleting a transaction
         petMessage.setText(
                 "<html>Transaction removed! "
                 + "Keep your records updated! 💚</html>");
-            }
+    }
 
     // CHECK BUDGET
     private void checkUserBudgetExceeded(String category)
@@ -914,74 +885,65 @@ public class TransactionPanel extends JPanel {
     public void setPetCoordinator(PetCoordinator coordinator) {
         this.coordinator = coordinator;
     }
-    
-    
-// Get Mochi's message based on budget usage
-private String getBudgetMessage(String category) {
 
-    Budget[] budgets = manager.getBudgetsByUser(userId);
+    // Get Mochi's message based on budget usage
+    private String getBudgetMessage(String category) {
 
-    for (int i = 0; i < budgets.length; i++) {
+        Budget[] budgets = manager.getBudgetsByUser(userId);
 
-        if (budgets[i].getCategory().equalsIgnoreCase(category)) {
+        for (int i = 0; i < budgets.length; i++) {
 
-            double percentage = budgets[i].getUsagePercentage();
+            if (budgets[i].getCategory().equalsIgnoreCase(category)) {
 
-            if (percentage >= 100) {
-                return "Oops! You've reached your budget limit! "
-                        + "Be careful with your spending!";
-            } else if (percentage >= 80) {
-                return "Careful! You're getting close to your budget!";
-            } else if (percentage >= 50) {
-                return "You're halfway there! Watch your spending!";
-            } else {
-                return "You're doing great! Keep it up!";
+                double percentage = budgets[i].getUsagePercentage();
+
+                if (percentage >= 100) {
+                    return "Oops! You've reached your budget limit! "
+                            + "Be careful with your spending!";
+                } else if (percentage >= 80) {
+                    return "Careful! You're getting close to your budget!";
+                } else if (percentage >= 50) {
+                    return "You're halfway there! Watch your spending!";
+                } else {
+                    return "You're doing great! Keep it up!";
+                }
             }
         }
+
+        return "Remember to set a budget for this category!";
     }
 
-    return "Remember to set a budget for this category!";
-}
+    // Update Mochi's message after a transaction
+    private String reactPet(String type, String date,
+            boolean overBudget, String category) {
 
+        String friendlyMessage;
 
-   
-// Update Mochi's message after a transaction
+        if ("EXPENSE".equals(type)) {
+            friendlyMessage = getBudgetMessage(category);
+        } else {
+            friendlyMessage = "Yay! You received some money! "
+                    + "Keep saving!";
+        }
 
-private String reactPet(String type, String date,
-        boolean overBudget, String category) {
+        if (coordinator == null) {
+            return friendlyMessage;
+        }
 
-    String friendlyMessage;
+        String healthMessage;
 
-    if ("EXPENSE".equals(type)) {
-        friendlyMessage = getBudgetMessage(category);
-    } else {
-        friendlyMessage = "Yay! You received some money! "
-                + "Keep saving!";
+        if ("EXPENSE".equals(type)) {
+            healthMessage = coordinator.afterExpense(userId, overBudget);
+        } else {
+            healthMessage = coordinator.afterLoggedToday(userId, date);
+        }
+
+        return "<html><div style='width:320px;'>"
+                + friendlyMessage
+                + "<br><br><font color='#849489' size='3'>"
+                + healthMessage
+                + "</font></div></html>";
     }
-
-    if (coordinator == null) {
-        return friendlyMessage;
-    }
-
-    String healthMessage;
-
-    if ("EXPENSE".equals(type)) {
-        // Update health after an expense
-        healthMessage = coordinator.afterExpense(userId, overBudget);
-    } else {
-        // Count daily logging for income
-        healthMessage = coordinator.afterLoggedToday(userId, date);
-    }
-
-    return "<html><div style='width:320px;'>"
-            + friendlyMessage
-            + "<br><br><font color='#849489' size='3'>"
-            + healthMessage
-            + "</font></div></html>";
-}
-
-
-        
 
     // SAVE DATA
     private void handleSaveAll() {

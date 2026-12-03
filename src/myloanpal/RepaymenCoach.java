@@ -45,52 +45,59 @@ public class RepaymenCoach {
         }
     }
 
-    /** Builds the prompt text sent to the AI. */
+    /** Builds the prompt text sent to the AI with simple, clear 3-line formatting. */
     private String buildPrompt(double income, double expense, double surplus,
                                double balance, double rate, double minPayment) {
-        return "You are a friendly financial coach for a university student in Malaysia. "
-                + "Facts, all amounts in RM: monthly income " + money(income)
-                + ", average monthly spending " + money(expense)
-                + ", average monthly surplus " + money(surplus)
-                + ", remaining education loan balance " + money(balance)
-                + ", annual interest rate " + rate + " percent"
-                + ", minimum monthly payment " + money(minPayment) + ". "
-                + "In plain language: first explain how the interest on this loan is worked out "
-                + "each month using these numbers; then recommend one realistic monthly repayment "
-                + "and say roughly how many months it would take to finish; then give one practical "
-                + "tip to free up more money. "
-                + "Keep it under 120 words. Use English only, no emojis, no markdown and no lists.";
+        return "You are Mochi, a warm and simple financial coach for a university student in Malaysia. "
+                + "Student numbers (in RM): monthly income " + money(income)
+                + ", spending " + money(expense)
+                + ", surplus " + money(surplus)
+                + ", loan balance " + money(balance)
+                + ", annual interest rate " + rate + "%"
+                + ", minimum payment " + money(minPayment) + ". "
+                + "Write a super clear, beginner-friendly reply in plain English (no jargon, no markdown, no emojis) "
+                + "using EXACTLY these 3 short lines separated by a blank line:\n"
+                + "Monthly Interest: [1 simple sentence showing how much interest is added this month in RM]\n"
+                + "Suggested Plan: [1 simple sentence recommending a realistic monthly payment in RM and how many months or years to finish]\n"
+                + "Mochi's Tip: [1 short, practical tip to save extra money]\n"
+                + "Keep each line under 25 words.";
     }
 
     // ---------- offline answer ----------
-    /** A rule-based answer used when the AI cannot be reached. */
+    /** A rule-based answer used when the AI cannot be reached, formatted in 3 clean lines. */
     private String offlineAdvice(double surplus, double balance, double rate, double minPayment) {
         double interest = balance * rate / 100.0 / 12.0;
-        String start = "Offline advice: your balance is RM " + money(balance) + " at " + rate
-                + "% a year, so about RM " + money(interest) + " of interest is added each month. ";
+        String line1 = "Monthly Interest: At " + rate + "% a year on RM " + money(balance)
+                + ", about RM " + money(interest) + " in interest is added each month.";
 
         if (surplus <= 0) {
-            return start + "You have no monthly surplus right now. Pay at least the minimum of RM "
-                    + money(minPayment) + " and look at your biggest spending category first.";
+            return line1
+                    + "\n\nSuggested Plan: You have no surplus right now, so pay the RM "
+                    + money(minPayment) + " minimum first."
+                    + "\n\nMochi's Tip: Cut back on your biggest spending category to free up repayment cash.";
         }
         double suggested = surplus * SAVE_SHARE;
         if (suggested < minPayment) {
             suggested = minPayment;
         }
         if (suggested > surplus) {
-            return start + "Your surplus of RM " + money(surplus) + " is below the minimum payment of RM "
-                    + money(minPayment) + ". Try to cut about RM " + money(minPayment - surplus)
-                    + " from your monthly spending.";
+            return line1
+                    + "\n\nSuggested Plan: Your RM " + money(surplus) + " surplus is below the RM "
+                    + money(minPayment) + " minimum payment."
+                    + "\n\nMochi's Tip: Trim about RM " + money(minPayment - surplus)
+                    + " from monthly expenses to cover the minimum safely.";
         }
         int months = monthsToPayoff(balance, rate, suggested);
         if (months < 0) {
-            return start + "A payment of RM " + money(suggested)
-                    + " barely covers the interest. Aim for a higher monthly payment.";
+            return line1
+                    + "\n\nSuggested Plan: RM " + money(suggested)
+                    + " per month barely covers interest, so aim slightly higher."
+                    + "\n\nMochi's Tip: Even adding RM 20 to RM 50 extra each month helps reduce your principal.";
         }
-        return start + "A realistic repayment is RM " + money(suggested) + " a month, "
-                + "which would clear the loan in about " + months + " months ("
-                + String.format("%.1f", months / 12.0) + " years). "
-                + "Paying a little extra each month shortens this and saves interest.";
+        return line1
+                + "\n\nSuggested Plan: Pay RM " + money(suggested) + " a month to clear your loan in about "
+                + months + " months (" + String.format("%.1f", months / 12.0) + " years)."
+                + "\n\nMochi's Tip: Paying a little extra whenever you have leftover allowance saves interest.";
     }
 
     /** Months needed to clear the balance with a fixed payment; -1 if the payment cannot cover the interest. */
@@ -111,12 +118,16 @@ public class RepaymenCoach {
         return String.format("%.2f", value);
     }
 
-    /** Removes characters the console cannot show, joins lines and limits the length. */
+    /** Cleans unsupported characters while preserving line breaks so paragraphs stay readable. */
     private String clean(String text) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == '\n' || c == '\r' || c == '\t') {
+            if (c == '\r') {
+                continue;
+            } else if (c == '\n') {
+                sb.append('\n');
+            } else if (c == '\t') {
                 sb.append(' ');
             } else if (c >= 32 && c <= 126) {
                 sb.append(c);
@@ -128,7 +139,13 @@ public class RepaymenCoach {
                 sb.append('-');
             }
         }
-        String result = sb.toString().replaceAll(" +", " ").trim();
+        // Collapse extra spaces on each line and limit consecutive blank lines to at most two newlines
+        String result = sb.toString()
+                .replaceAll("[ ]+", " ")
+                .replaceAll(" *\n *", "\n")
+                .replaceAll("\n{3,}", "\n\n")
+                .trim();
+
         if (result.length() > MAX_REPLY_LENGTH) {
             int cut = result.lastIndexOf(' ', MAX_REPLY_LENGTH);
             result = result.substring(0, cut > 0 ? cut : MAX_REPLY_LENGTH) + "...";
