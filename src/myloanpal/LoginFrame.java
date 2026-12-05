@@ -251,22 +251,43 @@ public class LoginFrame extends JFrame {
         panel.repaint();
     }
 
-    private void login() {
-        try {
-            User user = authenticate(
-                    idField.getText().trim(),
-                    new String(passwordField.getPassword()));
+   
+private void login() {
+    try {
+        User user = authenticate(
+                idField.getText().trim(),
+                new String(passwordField.getPassword()));
 
-            dispose();
-            new MainFrame(user, petManager).setVisible(true);
+        // 先创建 MainFrame
+        MainFrame mainFrame = new MainFrame(user, petManager);
 
-        } catch (InvalidInputException e) {
-            errorMessage = e.getMessage();
-            passwordField.setText("");
-            passwordField.requestFocus();
-            panel.repaint();
-        }
+        // 成功创建后才显示
+        mainFrame.setVisible(true);
+
+        // 最后才关闭 Login
+        dispose();
+
+    } catch (InvalidInputException e) {
+
+        errorMessage = e.getMessage();
+        passwordField.setText("");
+        passwordField.requestFocus();
+        panel.repaint();
+
+    } catch (RuntimeException e) {
+
+        // 显示真正的错误位置
+        e.printStackTrace();
+
+        javax.swing.JOptionPane.showMessageDialog(
+                this,
+                "MainFrame could not open.\n"
+                + e.toString(),
+                "Login Error",
+                javax.swing.JOptionPane.ERROR_MESSAGE
+        );
     }
+}
 
     private User authenticate(String userId, String password)
             throws InvalidInputException {

@@ -16,21 +16,22 @@ public abstract class Pet {
     public static final int DAILY_CHECK_IN_REWARD = 10;
     public static final int MONTHLY_BUDGET_REWARD = 20;
 
+    // CoinShop
+    public static final int FEED_PRICE = 5;
+    public static final int HUNGER_PER_FEED = 20;
+
     private String userId;
     private String name;
     private int health;
     private int hunger;
     private int coins;
+    private int feeds;
     private int streakDays;
     private int lineCounter = 0;
 
     private int recoveryPayments = 0;
 
-    // Daily Check-in record
     private String lastCheckInDate = "";
-
-    // Stores all months that have received a budget reward.
-    // Example: 2026-01,2026-02
     private String claimedBudgetRewardMonths = "";
 
     public Pet(String userId, String name, int health, int streakDays) {
@@ -39,6 +40,7 @@ public abstract class Pet {
         this.health = clamp(health);
         this.hunger = MAX_HUNGER;
         this.coins = STARTING_COINS;
+        this.feeds = 0;
         this.streakDays = streakDays;
     }
 
@@ -107,7 +109,7 @@ public abstract class Pet {
     }
 
     public void addCoins(int amount) {
-        if (amount > 0) {
+        if (amount > 0 && coins <= Integer.MAX_VALUE - amount) {
             coins += amount;
         }
     }
@@ -118,6 +120,28 @@ public abstract class Pet {
         }
 
         coins -= amount;
+        return true;
+    }
+
+    // Feed inventory
+    public int getFeeds() {
+        return feeds;
+    }
+
+    public void setFeeds(int feeds) {
+        this.feeds = Math.max(0, feeds);
+    }
+
+    public boolean buyFeed() {
+        if (feeds == Integer.MAX_VALUE) {
+            return false;
+        }
+
+        if (!spendCoins(FEED_PRICE)) {
+            return false;
+        }
+
+        feeds++;
         return true;
     }
 
@@ -163,7 +187,6 @@ public abstract class Pet {
         try {
             YearMonth selectedMonth = YearMonth.parse(monthKey.trim());
 
-            // Current and future months cannot receive rewards.
             if (!selectedMonth.isBefore(YearMonth.now())) {
                 return false;
             }
@@ -249,11 +272,15 @@ public abstract class Pet {
         changeHealth(1);
     }
 
+    // Feed Mochi
     public boolean feed() {
         if (isInRecovery()) return false;
         if (isFull()) return false;
+        if (feeds <= 0) return false;
 
-        changeHunger(20);
+        feeds--;
+        changeHunger(HUNGER_PER_FEED);
+
         return true;
     }
 
@@ -267,7 +294,8 @@ public abstract class Pet {
                 + "|" + health + "|" + streakDays
                 + "|" + hunger + "|" + coins
                 + "|" + lastCheckInDate
-                + "|" + claimedBudgetRewardMonths;
+                + "|" + claimedBudgetRewardMonths
+                + "|" + feeds;
     }
 
     // Read old and new pet data formats
@@ -276,7 +304,7 @@ public abstract class Pet {
 
         String[] f = line.split("\\|", -1);
 
-        if (f.length < 5 || f.length > 9) {
+        if (f.length < 5 || f.length > 10) {
             throw new InvalidInputException("Bad pet line: " + line);
         }
 
@@ -284,6 +312,7 @@ public abstract class Pet {
         int streak;
         int hunger = MAX_HUNGER;
         int coins = STARTING_COINS;
+        int feeds = 0;
 
         String checkInDate = "";
         String claimedMonths = "";
@@ -320,6 +349,10 @@ public abstract class Pet {
                 }
             }
 
+            if (f.length >= 10) {
+                feeds = Integer.parseInt(f[9].trim());
+            }
+
         } catch (NumberFormatException e) {
             throw new InvalidInputException(
                     "Bad number in pet line: " + line);
@@ -329,18 +362,27 @@ public abstract class Pet {
                     "Bad date in pet line: " + line);
         }
 
+        if (health < 0 || health > MAX_HEALTH
+                || hunger < 0 || hunger > MAX_HUNGER
+                || coins < 0 || feeds < 0 || streak < 0) {
+            throw new InvalidInputException(
+                    "Invalid pet values: " + line);
+        }
+
         String type = f[1].trim();
 
         Pet pet;
 
         if (type.equals("CAT")) {
-    pet = new CatPet(f[0], f[2], health, streak);
-} else {
-    throw new InvalidInputException("Unknown pet type: " + type);
-}
+            pet = new CatPet(f[0], f[2], health, streak);
+        } else {
+            throw new InvalidInputException(
+                    "Unknown pet type: " + type);
+        }
 
         pet.setHunger(hunger);
         pet.setCoins(coins);
+        pet.setFeeds(feeds);
         pet.lastCheckInDate = checkInDate;
         pet.claimedBudgetRewardMonths = claimedMonths;
 

@@ -90,6 +90,9 @@ public class PetPanel extends JPanel {
     private JButton talkButton = new JButton("Talk to Mochi");
     private JButton playButton = new JButton("Play with Mochi");
     private JButton feedButton = new JButton("Feed Mochi");
+    // CoinShop
+    private JLabel feedStockLabel = new JLabel("", SwingConstants.LEFT);
+    private JButton buyFeedButton = new JButton("Buy 1 Feed · 5 Coins");
 
     // Daily Check-in
     private JButton checkInButton =
@@ -164,23 +167,35 @@ public class PetPanel extends JPanel {
                 BorderFactory.createEmptyBorder(
                         18, 22, 18, 22));
 
-        JPanel page = new JPanel();
+       
+JPanel page = new JPanel();
 
-        page.setOpaque(false);
+page.setOpaque(false);
 
-        page.setLayout(
-                new BoxLayout(page, BoxLayout.Y_AXIS));
+page.setLayout(
+        new BoxLayout(page, BoxLayout.Y_AXIS));
 
-        page.add(createHeroCard());
-        page.add(Box.createVerticalStrut(14));
+// 1. Hero Card
+page.add(createHeroCard());
+page.add(Box.createVerticalStrut(14));
 
-        page.add(createStatusCard());
-        page.add(Box.createVerticalStrut(14));
+// 2. Well-being Card
+page.add(createStatusCard());
+page.add(Box.createVerticalStrut(14));
 
-        page.add(createRewardsCard());
-        page.add(Box.createVerticalStrut(14));
+// 3. Rewards Card
+page.add(createRewardsCard());
+page.add(Box.createVerticalStrut(14));
 
-        page.add(createChatCard());
+// 4. CoinShop
+page.add(createCoinShopCard());
+page.add(Box.createVerticalStrut(14));
+
+// 5. Chat Card
+page.add(createChatCard());
+
+
+        
 
         JScrollPane pageScroll =
                 new JScrollPane(page);
@@ -204,6 +219,7 @@ public class PetPanel extends JPanel {
         talkButton.addActionListener(e -> talk());
         playButton.addActionListener(e -> play());
         feedButton.addActionListener(e -> feed());
+        buyFeedButton.addActionListener(e -> purchaseFeed());
 
         checkInButton.addActionListener(
                 e -> checkIn());
@@ -1313,6 +1329,24 @@ System.out.println(
                 pet.getStreakDays() + " day(s)");
 
         coinsValueLabel.setText(String.valueOf(pet.getCoins()));
+        // Update CoinShop
+feedStockLabel.setText(
+        "Feed Inventory: " + pet.getFeeds());
+
+buyFeedButton.setEnabled(
+        pet.getCoins() >= Pet.FEED_PRICE);
+
+// Update Feed button
+if (pet.getFeeds() > 0) {
+    feedButton.setText(
+            "Feed Mochi (" + pet.getFeeds() + ")");
+} else {
+    feedButton.setText("No Feed Available");
+}
+
+feedButton.setEnabled(
+        pet.getFeeds() > 0
+        && !pet.isInRecovery());
         coinsValueLabel.setIcon(new CoinIcon(16));
         coinsValueLabel.setIconTextGap(6);
 
@@ -1464,58 +1498,77 @@ System.out.println(
     // FEED
     // --------------------------------------------------
 
-    private void feed() {
+   
+private void feed() {
 
-        if (pet.isInRecovery()) {
+    if (pet.isInRecovery()) {
 
-            String message =
-                    "I need some care first... Make 3 on-time loan payments to help me heal. ♡";
+        String message =
+                "I need some care first... Make 3 on-time loan payments to help me heal. ♡";
 
-            chatArea.setText(
-                    pet.getName() + ": " + message);
+        chatArea.setText(
+                pet.getName() + ": " + message);
 
-            showMessage(message, "warning");
+        showMessage(message, "warning");
 
-            return;
+        return;
+    }
+
+    if (pet.isFull()) {
+
+        String message =
+                "I'm already full! Thank you for caring about me. ♡";
+
+        chatArea.setText(
+                pet.getName() + ": " + message);
+
+        showMessage(message, "warning");
+
+        return;
+    }
+
+    if (pet.getFeeds() <= 0) {
+
+        String message =
+                "I'm hungry! Please buy some Feed from my CoinShop. ♡";
+
+        chatArea.setText(
+                pet.getName() + ": " + message);
+
+        showMessage(message, "warning");
+
+        return;
+    }
+
+    if (pet.feed()) {
+
+        animationPanel.playFeed();
+
+        String message =
+                "Yummy! Thank you for feeding me! ♡";
+
+        chatArea.setText(
+                pet.getName()
+                + ": "
+                + message
+                + "\n\nHunger +20"
+                + "\nFeed -1");
+
+        showMessage(
+                "Yummy! +20 Hunger ♡",
+                "happy");
+
+        if (petManager != null) {
+            petManager.save();
         }
 
-        if (pet.isFull()) {
+        refresh();
 
-            String message =
-                    "I'm already full! Thank you for caring about me. ♡";
-
-            chatArea.setText(
-                    pet.getName() + ": " + message);
-
-            showMessage(message, "warning");
-
-            return;
-        }
-
-        if (pet.feed()) {
-
-            animationPanel.playFeed();
-
-            String message =
-                    "Yummy! Thank you for feeding me! ♡";
-
-            chatArea.setText(
-                    pet.getName()
-                    + ": "
-                    + message
-                    + "\n\nHunger +20");
-
-            showMessage(
-                    "Yummy! Thank you for feeding me! ♡  (+20 Hunger)",
-                    "happy");
-
-            refresh();
-
-            if (onChange != null) {
-                onChange.run();
-            }
+        if (onChange != null) {
+            onChange.run();
         }
     }
+}
 
     // --------------------------------------------------
     // DAILY CHECK-IN
@@ -1650,4 +1703,163 @@ System.out.println(
             return size;
         }
     }
+    
+    
+// --------------------------------------------------
+// COIN SHOP
+// --------------------------------------------------
+
+private JPanel createCoinShopCard() {
+
+    RoundedPanel card =
+            new RoundedPanel(CARD_WHITE, BORDER, 20);
+
+    card.setLayout(new BorderLayout(10, 12));
+
+    card.setBorder(
+            BorderFactory.createEmptyBorder(
+                    18, 20, 18, 20));
+
+    card.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+    JLabel heading = new JLabel("MOCHI'S COIN SHOP  ♡");
+
+    heading.setFont(
+            new Font("SansSerif", Font.BOLD, 15));
+
+    heading.setForeground(TEXT_DARK);
+
+    JLabel description =
+            new JLabel("Exchange your Coins for food!");
+
+    description.setFont(
+            new Font("SansSerif", Font.PLAIN, 12));
+
+    description.setForeground(TEXT_MUTED);
+
+    JPanel top = new JPanel();
+
+    top.setOpaque(false);
+
+    top.setLayout(
+            new BoxLayout(top, BoxLayout.Y_AXIS));
+
+    top.add(heading);
+    top.add(Box.createVerticalStrut(5));
+    top.add(description);
+
+    card.add(top, BorderLayout.NORTH);
+
+    RoundedPanel shopContent =
+            new RoundedPanel(MINT_PALE, BORDER, 16);
+
+    shopContent.setLayout(new BorderLayout(12, 0));
+
+    shopContent.setBorder(
+            BorderFactory.createEmptyBorder(
+                    15, 18, 15, 18));
+
+    JPanel info = new JPanel();
+
+    info.setOpaque(false);
+
+    info.setLayout(
+            new BoxLayout(info, BoxLayout.Y_AXIS));
+
+    JLabel feedTitle = new JLabel("🐟 Mochi's Feed");
+
+    feedTitle.setFont(
+            new Font("SansSerif", Font.BOLD, 14));
+
+    feedTitle.setForeground(TEXT_DARK);
+
+    feedStockLabel.setFont(
+            new Font("SansSerif", Font.BOLD, 13));
+
+    feedStockLabel.setForeground(MINT_DARK);
+
+    JLabel priceLabel =
+            new JLabel("Price: 5 Coins / 1 Feed");
+
+    priceLabel.setFont(
+            new Font("SansSerif", Font.PLAIN, 12));
+
+    priceLabel.setForeground(TEXT_MUTED);
+
+    info.add(feedTitle);
+    info.add(Box.createVerticalStrut(5));
+    info.add(feedStockLabel);
+    info.add(Box.createVerticalStrut(4));
+    info.add(priceLabel);
+
+    styleActionButton(buyFeedButton, true);
+
+    JPanel buttonWrap =
+            new JPanel(new GridBagLayout());
+
+    buttonWrap.setOpaque(false);
+
+    buttonWrap.add(buyFeedButton);
+
+    shopContent.add(info, BorderLayout.CENTER);
+    shopContent.add(buttonWrap, BorderLayout.EAST);
+
+    card.add(shopContent, BorderLayout.CENTER);
+
+    return card;
+}
+
+// --------------------------------------------------
+// BUY FEED
+// --------------------------------------------------
+
+private void purchaseFeed() {
+
+    if (pet.getCoins() < Pet.FEED_PRICE) {
+
+        String message =
+                "Not enough Coins! You need 5 Coins to buy 1 Feed. ♡";
+
+        chatArea.setText(
+                pet.getName() + ": " + message);
+
+        showMessage(message, "warning");
+
+        return;
+    }
+
+    if (pet.buyFeed()) {
+
+        if (petManager != null) {
+            petManager.save();
+        }
+
+        String message =
+                "Thank you! Mochi received 1 Feed! ♡";
+
+        chatArea.setText(
+                pet.getName()
+                + ": "
+                + message
+                + "\n\n-5 Coins"
+                + "\n+1 Feed");
+
+        showMessage(
+                "Purchase successful! +1 Feed ♡",
+                "happy");
+
+        refresh();
+
+        if (onChange != null) {
+            onChange.run();
+        }
+
+    } else {
+
+        showMessage(
+                "Unable to purchase Feed.",
+                "warning");
+    }
+}
+
 }
