@@ -199,9 +199,7 @@ public class MainFrame extends JFrame {
             // Simulator
             tabs.addTab(
                     "Simulator",
-                    new PlaceholderPanel(
-                            "Repayment simulator",
-                            "KOIT MAY JIA"));
+                    new SimulatorPanel(loanManager, userId));
 
             // My Pet
             final PetPanel petPanel;

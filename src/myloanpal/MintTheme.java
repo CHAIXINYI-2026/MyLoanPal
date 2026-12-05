@@ -100,6 +100,10 @@ public class MintTheme {
     }
 
     private static void styleRecursive(Component comp) {
+        
+        if (comp instanceof SimulatorPanel) {
+    return;
+}
         if (comp instanceof JTabbedPane) {
             styleTabbedPane((JTabbedPane) comp);
         } else if (comp instanceof JPanel) {
