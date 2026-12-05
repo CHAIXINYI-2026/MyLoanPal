@@ -1,3 +1,5 @@
+package myloanpal;
+
 public class RepaymentSimulator {
 
     /**
