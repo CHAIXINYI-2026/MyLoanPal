@@ -1,3 +1,5 @@
+package myloanpal;
+
 public class RepaymentSchedule {
     private int[] months;
     private double[] payments;
