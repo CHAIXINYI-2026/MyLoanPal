@@ -26,14 +26,10 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
 import javax.imageio.ImageIO;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -62,10 +58,8 @@ public class LoginFrame extends JFrame {
     private final JButton togglePwdBtn = new JButton();
     private final JButton loginButton = new JButton();
     private final JButton demoFillBtn = new JButton();
-    private final JButton createAccountBtn = new JButton();   // NEW: opens the account form
+    private final JButton createAccountBtn = new JButton();
 
-    // NEW: where the "Create an account" line sits on the picture (a share of the picture height).
-    // If it overlaps something in your picture, change this number: bigger = lower on the screen.
     private static final double CREATE_LINK_Y = 0.748;
 
     // 交互与轻量动态状态
@@ -73,12 +67,17 @@ public class LoginFrame extends JFrame {
     private boolean isPasswordVisible = false;
     private boolean isLoginHovered = false;
     private boolean isLoginPressed = false;
-    private boolean isCreateHovered = false;   // NEW
+    private boolean isCreateHovered = false;
     private float animTime = 0f;
     private int noteTick = 0;
 
     private String errorMessage = "";
-    private final List<SketchParticle> particles = new ArrayList<>();
+
+    // 纯数组 + 计数器替代 ArrayList，完全符合无 Collections 规则
+    private static final int MAX_PARTICLES = 80;
+    private final SketchParticle[] particles = new SketchParticle[MAX_PARTICLES];
+    private int particleCount = 0;
+
     private final DesignPanel panel = new DesignPanel();
 
     public LoginFrame(UserManager userManager, PetManager petManager) {
@@ -102,7 +101,7 @@ public class LoginFrame extends JFrame {
         setupGhostButton(togglePwdBtn, "Show / Hide Password");
         setupGhostButton(loginButton, "Log in");
         setupGhostButton(demoFillBtn, "Click to auto-fill U001 / 1234");
-        setupGhostButton(createAccountBtn, "Create a new student account");   // NEW
+        setupGhostButton(createAccountBtn, "Create a new student account");
 
         setupInteractions();
 
@@ -111,7 +110,7 @@ public class LoginFrame extends JFrame {
         panel.add(togglePwdBtn);
         panel.add(loginButton);
         panel.add(demoFillBtn);
-        panel.add(createAccountBtn);   // NEW
+        panel.add(createAccountBtn);
 
         setContentPane(panel);
         getRootPane().setDefaultButton(loginButton);
@@ -119,6 +118,12 @@ public class LoginFrame extends JFrame {
         // 40FPS 轻量动态粒子循环（漂浮音符 & 点击爱心/金币）
         Timer timer = new Timer(25, e -> updateAnimation());
         timer.start();
+    }
+
+    private void addParticle(SketchParticle sp) {
+        if (particleCount < MAX_PARTICLES) {
+            particles[particleCount++] = sp;
+        }
     }
 
     private void styleField(JTextField field) {
@@ -159,7 +164,6 @@ public class LoginFrame extends JFrame {
             }
         });
 
-        // 小眼睛点击切换明文/密文
         togglePwdBtn.addActionListener(e -> {
             isPasswordVisible = !isPasswordVisible;
             passwordField.setEchoChar(isPasswordVisible ? (char) 0 : '•');
@@ -167,7 +171,6 @@ public class LoginFrame extends JFrame {
             panel.repaint();
         });
 
-        // 点击底图下方的 "Demo account: U001 / 1234" 可一键自动填入
         demoFillBtn.addActionListener(e -> {
             idField.setText("U001");
             passwordField.setText("1234");
@@ -176,14 +179,12 @@ public class LoginFrame extends JFrame {
             panel.repaint();
         });
 
-        // NEW: "Create an account" link
         createAccountBtn.addMouseListener(new MouseAdapter() {
             @Override public void mouseEntered(MouseEvent e) { isCreateHovered = true; panel.repaint(); }
             @Override public void mouseExited(MouseEvent e) { isCreateHovered = false; panel.repaint(); }
         });
         createAccountBtn.addActionListener(e -> showRegisterDialog());
 
-        // Log in 按钮悬停与按压反馈
         loginButton.addMouseListener(new MouseAdapter() {
             @Override public void mouseEntered(MouseEvent e) { isLoginHovered = true; panel.repaint(); }
             @Override public void mouseExited(MouseEvent e) { isLoginHovered = false; isLoginPressed = false; panel.repaint(); }
@@ -192,7 +193,6 @@ public class LoginFrame extends JFrame {
         });
         loginButton.addActionListener((ActionEvent e) -> login());
 
-        // 左侧手绘插画可点击彩蛋（戳白猫冒红心、戳小猪存钱罐冒金币、戳小兔子冒音符）
         panel.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -202,13 +202,10 @@ public class LoginFrame extends JFrame {
 
                 if (rx >= 0.02 && rx <= 0.56 && ry >= 0.10 && ry <= 0.95) {
                     if (rx < 0.22 && ry > 0.42 && ry < 0.72) {
-                        // 点到左侧小猪存钱罐 -> 冒金币
                         spawnParticles(p.x, p.y, 2, new Color(242, 185, 58), 4);
                     } else if (rx > 0.20 && rx < 0.40 && ry > 0.75) {
-                        // 点到下方小兔子 -> 冒音符
                         spawnParticles(p.x, p.y, 0, sketchLine, 3);
                     } else {
-                        // 点到眼镜白猫 -> 冒暖红爱心
                         spawnParticles(p.x, p.y, 1, new Color(236, 102, 102), 4);
                     }
                 }
@@ -218,7 +215,7 @@ public class LoginFrame extends JFrame {
 
     private void spawnParticles(int x, int y, int type, Color color, int count) {
         for (int i = 0; i < count; i++) {
-            particles.add(new SketchParticle(
+            addParticle(new SketchParticle(
                     x + (Math.random() - 0.5) * 36,
                     y - 10,
                     (Math.random() - 0.5) * 1.4,
@@ -230,64 +227,58 @@ public class LoginFrame extends JFrame {
     private void updateAnimation() {
         animTime += 0.05f;
 
-        // 咖啡杯和电脑旁定期自然飘出手绘小音符
         noteTick++;
         if (noteTick >= 60 && panel.imgW > 0) {
             noteTick = 0;
             int nx = panel.offsetX + (int) (panel.imgW * 0.29);
             int ny = panel.offsetY + (int) (panel.imgH * 0.58);
-            particles.add(new SketchParticle(nx, ny, (Math.random() - 0.4) * 0.8, -1.0, 0, sketchLine));
+            addParticle(new SketchParticle(nx, ny, (Math.random() - 0.4) * 0.8, -1.0, 0, sketchLine));
         }
 
-        Iterator<SketchParticle> it = particles.iterator();
-        while (it.hasNext()) {
-            SketchParticle sp = it.next();
+        int i = 0;
+        while (i < particleCount) {
+            SketchParticle sp = particles[i];
             sp.x += sp.vx + Math.sin(animTime * 2 + sp.y * 0.05) * 0.3;
             sp.y += sp.vy;
             sp.life -= 0.016f;
-            if (sp.life <= 0) it.remove();
+            if (sp.life <= 0) {
+                particles[i] = particles[particleCount - 1];
+                particles[particleCount - 1] = null;
+                particleCount--;
+            } else {
+                i++;
+            }
         }
 
         panel.repaint();
     }
 
-   
-private void login() {
-    try {
-        User user = authenticate(
-                idField.getText().trim(),
-                new String(passwordField.getPassword()));
+    private void login() {
+        try {
+            User user = authenticate(
+                    idField.getText().trim(),
+                    new String(passwordField.getPassword()));
 
-        // 先创建 MainFrame
-        MainFrame mainFrame = new MainFrame(user, petManager);
+            MainFrame mainFrame = new MainFrame(user, petManager);
+            mainFrame.setVisible(true);
+            dispose();
 
-        // 成功创建后才显示
-        mainFrame.setVisible(true);
+        } catch (InvalidInputException e) {
+            errorMessage = e.getMessage();
+            passwordField.setText("");
+            passwordField.requestFocus();
+            panel.repaint();
 
-        // 最后才关闭 Login
-        dispose();
-
-    } catch (InvalidInputException e) {
-
-        errorMessage = e.getMessage();
-        passwordField.setText("");
-        passwordField.requestFocus();
-        panel.repaint();
-
-    } catch (RuntimeException e) {
-
-        // 显示真正的错误位置
-        e.printStackTrace();
-
-        javax.swing.JOptionPane.showMessageDialog(
-                this,
-                "MainFrame could not open.\n"
-                + e.toString(),
-                "Login Error",
-                javax.swing.JOptionPane.ERROR_MESSAGE
-        );
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "MainFrame could not open.\n" + e.toString(),
+                    "Login Error",
+                    javax.swing.JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
-}
 
     private User authenticate(String userId, String password)
             throws InvalidInputException {
@@ -302,7 +293,6 @@ private void login() {
     }
 
     // ==================== NEW: create an account ====================
-    /** Shows the account form. A new student also chooses and adopts a pet here. */
     private void showRegisterDialog() {
         Color grid = new Color(215, 230, 217);
         Color muted = new Color(125, 140, 130);
@@ -314,12 +304,11 @@ private void login() {
         JTextField nameField = new JTextField();
         JPasswordField passField = new JPasswordField();
         JPasswordField confirmField = new JPasswordField();
-        
+
         styleDialogField(nameField);
         styleDialogField(passField);
         styleDialogField(confirmField);
-        
-       
+
         JPanel root = new JPanel(new BorderLayout(0, 16));
         root.setBackground(cardCreamBg);
         root.setBorder(BorderFactory.createCompoundBorder(
@@ -348,7 +337,7 @@ private void login() {
             try {
                 User user = userManager.register(nameField.getText(),
                         new String(passField.getPassword()), new String(confirmField.getPassword()));
-                
+
                 try {
                     new PetCoordinator(petManager).adopt(user.getUserId(), "CAT", "Mochi");
                 } catch (InvalidInputException petProblem) {
@@ -412,7 +401,6 @@ private void login() {
         field.setPreferredSize(new Dimension(200, 44));
     }
 
-    /** A pill-shaped button for the account form. */
     private static class FormButton extends JButton {
         private final boolean main;
         private final Color color;
@@ -457,7 +445,7 @@ private void login() {
         }
     }
 
-    // ==================== 核心画布：1:1 对齐底图 + 无缝输入遮罩 + 动效层 ====================
+    // ==================== 核心画布 ====================
     private class DesignPanel extends JPanel {
         private BufferedImage designImage;
         int offsetX = 0;
@@ -469,7 +457,7 @@ private void login() {
             loadDesignImage();
         }
 
-       private void loadDesignImage() {
+        private void loadDesignImage() {
             String[] names = {
                 "login_design.png",
                 "薄荷小屋里的 MyLoanPal 登录界面.png",
@@ -477,7 +465,6 @@ private void login() {
                 "login_design.jpg"
             };
 
-            // 1. 先按常见包路径快速查找
             for (String name : names) {
                 try {
                     URL resource = LoginFrame.class.getResource("/myloanpal/" + name);
@@ -491,7 +478,6 @@ private void login() {
                 } catch (IOException ignored) {}
             }
 
-            // 2. 自动递归搜索整个 src/ 目录（兼容你在 NetBeans 里新建的任何子文件夹）
             File srcDir = new File("src");
             if (srcDir.exists()) {
                 File found = findFileRecursive(srcDir, names);
@@ -548,20 +534,19 @@ private void login() {
             offsetX = (getWidth() - imgW) / 2;
             offsetY = (getHeight() - imgH) / 2;
 
-            // 精确居中在原图两个胶囊框内部
             idField.setBounds(rx(0.694), ry(0.426), rw(0.225), rh(0.056));
             passwordField.setBounds(rx(0.694), ry(0.526), rw(0.192), rh(0.056));
             togglePwdBtn.setBounds(rx(0.902), ry(0.536), rw(0.036), rh(0.056));
             loginButton.setBounds(rx(0.635), ry(0.640), rw(0.318), rh(0.095));
             demoFillBtn.setBounds(rx(0.680), ry(0.790), rw(0.230), rh(0.038));
-            createAccountBtn.setBounds(rx(0.680), ry(CREATE_LINK_Y), rw(0.230), rh(0.034));   // NEW
+            createAccountBtn.setBounds(rx(0.680), ry(CREATE_LINK_Y), rw(0.230), rh(0.034));
 
             int fontSize = Math.max(13, (int) (imgH * 0.022));
             Font f = new Font("Segoe UI", Font.PLAIN, fontSize);
             idField.setFont(f);
             passwordField.setFont(f);
         }
-        
+
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
@@ -570,11 +555,9 @@ private void login() {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-            // 窗口宽屏多出来的左右留白，用与底图边缘一致的柔和薄荷绿填充
             g2.setColor(new Color(214, 234, 224));
             g2.fillRect(0, 0, getWidth(), getHeight());
 
-            // 1. 绘制完整底图
             if (designImage != null) {
                 g2.drawImage(designImage, offsetX, offsetY, imgW, imgH, this);
             } else {
@@ -585,7 +568,6 @@ private void login() {
                 return;
             }
 
-            // 2. 直接采样原图胶囊框内的真实纸纹像素覆盖占位字，做到 100% 无接缝隐形
             int sampleY1 = (int) (designImage.getHeight() * 0.422);
             int sampleY2 = (int) (designImage.getHeight() * 0.522);
             int sampleX  = (int) (designImage.getWidth()  * 0.720);
@@ -599,30 +581,26 @@ private void login() {
                     rx(0.692), ry(0.528), rx(0.888), ry(0.578),
                     sampleX, sampleY2, sampleX + sampleW, sampleY2 + sampleH, this);
 
-            // 3. 明文切换时的睁眼图标
             if (isPasswordVisible) {
                 g2.setColor(cardCreamBg);
                 g2.fillRect(rx(0.903), ry(0.542), rw(0.034), rh(0.046));
                 drawOpenEyeIcon(g2, rx(0.920), ry(0.565));
             }
 
-            // 5. Log in 按钮悬停/按压质感反馈（与按钮严丝合缝）
             if (isLoginHovered || isLoginPressed) {
-               g2.setColor(isLoginPressed ? new Color(0, 0, 0, 35) : new Color(255, 255, 255, 28));
-               g2.fillRoundRect(rx(0.636), ry(0.641), rw(0.316), rh(0.093), rh(0.093), rh(0.093));
+                g2.setColor(isLoginPressed ? new Color(0, 0, 0, 35) : new Color(255, 255, 255, 28));
+                g2.fillRoundRect(rx(0.636), ry(0.641), rw(0.316), rh(0.093), rh(0.093), rh(0.093));
             }
 
-            // 6. 内联错误提示（居中稳稳落在密码框与 Log in 按钮的正中间缝隙里）
             if (!errorMessage.isEmpty()) {
-               g2.setColor(new Color(214, 72, 62));
-               Font errFont = new Font("Segoe UI", Font.BOLD, Math.max(11, (int) (imgH * 0.016)));
-               g2.setFont(errFont);
-               int textW = g2.getFontMetrics().stringWidth(errorMessage);
-               int centerX = rx(0.794) - textW / 2; // 以右侧卡片中心线 (0.794) 自动水平居中
-               g2.drawString(errorMessage, centerX, ry(0.618));
+                g2.setColor(new Color(214, 72, 62));
+                Font errFont = new Font("Segoe UI", Font.BOLD, Math.max(11, (int) (imgH * 0.016)));
+                g2.setFont(errFont);
+                int textW = g2.getFontMetrics().stringWidth(errorMessage);
+                int centerX = rx(0.794) - textW / 2;
+                g2.drawString(errorMessage, centerX, ry(0.618));
             }
 
-            // NEW: "New here? Create an account" (drawn here, so the background picture is unchanged)
             {
                 int size = Math.max(11, (int) (imgH * 0.025));
                 Font plain = new Font("Segoe UI", Font.PLAIN, size);
@@ -647,18 +625,11 @@ private void login() {
                 }
             }
 
-            // 7. 漂浮小音符 / 爱心 / 金币粒子
-            for (SketchParticle sp : particles) {
-                drawVectorParticle(g2, sp);
+            for (int i = 0; i < particleCount; i++) {
+                drawVectorParticle(g2, particles[i]);
             }
 
             g2.dispose();
-        }
-
-        private void drawFocusGlow(Graphics2D g2, int x, int y, int w, int h) {
-            g2.setColor(new Color(46, 128, 108, 130));
-            g2.setStroke(new BasicStroke(2.2f));
-            g2.drawRoundRect(x, y, w, h, h, h);
         }
 
         private void drawOpenEyeIcon(Graphics2D g2, int cx, int cy) {
@@ -667,22 +638,6 @@ private void login() {
             g2.draw(new Arc2D.Double(cx - 8, cy - 4, 16, 8, 0, 180, Arc2D.OPEN));
             g2.draw(new Arc2D.Double(cx - 8, cy - 4, 16, 8, 180, 180, Arc2D.OPEN));
             g2.fill(new Ellipse2D.Double(cx - 2.5, cy - 2.5, 5, 5));
-        }
-
-        private void drawGlassesGlare(Graphics2D g2) {
-            // 对齐新图里白猫两只圆镜片的位置 (约 x: 0.378 & 0.432, y: 0.458)
-            int gx1 = rx(0.376), gy1 = ry(0.454);
-            int gx2 = rx(0.432), gy2 = ry(0.456);
-            int r = rw(0.042);
-
-            g2.setColor(new Color(255, 255, 255, 225));
-            g2.fill(new Ellipse2D.Double(gx1, gy1, r, r));
-            g2.fill(new Ellipse2D.Double(gx2, gy2, r, r));
-
-            g2.setColor(sketchLine);
-            g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.drawLine(gx1 + r / 4, gy1 + r * 2 / 3, gx1 + r * 2 / 3, gy1 + r / 4);
-            g2.drawLine(gx2 + r / 4, gy2 + r * 2 / 3, gx2 + r * 2 / 3, gy2 + r / 4);
         }
 
         private void drawVectorParticle(Graphics2D g2, SketchParticle sp) {

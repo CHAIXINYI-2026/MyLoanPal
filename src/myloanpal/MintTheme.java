@@ -20,9 +20,6 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -102,8 +99,8 @@ public class MintTheme {
     private static void styleRecursive(Component comp) {
         
         if (comp instanceof SimulatorPanel) {
-    return;
-}
+            return;
+        }
         if (comp instanceof JTabbedPane) {
             styleTabbedPane((JTabbedPane) comp);
         } else if (comp instanceof JPanel) {
@@ -354,7 +351,7 @@ public class MintTheme {
                 int yOff = pressed ? 1 : 0;
 
                 if (isPrimary) {
-                    g2.setColor(pressed ? new Color(105, 135, 115) : (hover? EMERALD_HOVER:EMERALD));
+                    g2.setColor(pressed ? new Color(105, 135, 115) : (hover ? EMERALD_HOVER : EMERALD));
                     g2.fillRoundRect(1, yOff + 1, w - 2, h - 3, 30, 30);
                     g2.setColor(new Color(55, 82, 65));
                 } else if (isDanger) {
@@ -440,7 +437,10 @@ public class MintTheme {
 
         JPanel catCanvas = new JPanel() {
             float t = 0f;
-            final List<double[]> hearts = new ArrayList<>();
+            // 纯数组 + 计数器替代 ArrayList，完全符合无 Collections 规则
+            static final int MAX_HEARTS = 40;
+            final double[][] hearts = new double[MAX_HEARTS][3];
+            int heartCount = 0;
 
             {
                 setOpaque(false);
@@ -448,22 +448,29 @@ public class MintTheme {
                     @Override
                     public void mousePressed(MouseEvent e) {
                         for (int i = 0; i < 5; i++) {
-                            hearts.add(new double[]{
-                                e.getX() + (Math.random() - 0.5) * 40,
-                                e.getY() - 10,
-                                1.0
-                            });
+                            if (heartCount < MAX_HEARTS) {
+                                hearts[heartCount][0] = e.getX() + (Math.random() - 0.5) * 40;
+                                hearts[heartCount][1] = e.getY() - 10;
+                                hearts[heartCount][2] = 1.0;
+                                heartCount++;
+                            }
                         }
                     }
                 });
                 new Timer(30, e -> {
                     t += 0.08f;
-                    Iterator<double[]> it = hearts.iterator();
-                    while (it.hasNext()) {
-                        double[] h = it.next();
-                        h[1] -= 1.5;
-                        h[2] -= 0.025;
-                        if (h[2] <= 0) it.remove();
+                    int i = 0;
+                    while (i < heartCount) {
+                        hearts[i][1] -= 1.5;
+                        hearts[i][2] -= 0.025;
+                        if (hearts[i][2] <= 0) {
+                            hearts[i][0] = hearts[heartCount - 1][0];
+                            hearts[i][1] = hearts[heartCount - 1][1];
+                            hearts[i][2] = hearts[heartCount - 1][2];
+                            heartCount--;
+                        } else {
+                            i++;
+                        }
                     }
                     if (isShowing()) repaint();
                 }).start();
@@ -539,7 +546,8 @@ public class MintTheme {
                 g2.drawLine(cx + 36, cy + 7, cx + 48, cy + 8);
 
                 // 点击冒出的小爱心
-                for (double[] h : hearts) {
+                for (int i = 0; i < heartCount; i++) {
+                    double[] h = hearts[i];
                     int alpha = (int) (h[2] * 255);
                     g2.setColor(new Color(236, 102, 102, Math.max(0, alpha)));
                     int hx = (int) h[0], hy = (int) h[1];
