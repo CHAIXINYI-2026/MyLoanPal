@@ -1,0 +1,8 @@
+EXPENSE|Food
+EXPENSE|Transport
+EXPENSE|Study & Books
+EXPENSE|Utilities & Rent
+EXPENSE|Entertainment
+INCOME|Allowance
+INCOME|Part-time Job
+INCOME|Scholarship / Loan

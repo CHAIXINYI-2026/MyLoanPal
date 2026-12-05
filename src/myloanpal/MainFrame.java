@@ -142,9 +142,9 @@ public class MainFrame extends JFrame {
 
             tabs.addTab(
                     "Admin",
-                    new PlaceholderPanel(
-                            "Admin tools",
-                            "YAO SHUXIN"));
+                    new AdminPanel(
+                            txManager,
+                              petManager));
 
         } else {
 
