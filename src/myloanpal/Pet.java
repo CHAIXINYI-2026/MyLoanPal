@@ -334,17 +334,10 @@ public abstract class Pet {
         Pet pet;
 
         if (type.equals("CAT")) {
-            pet = new CatPet(f[0], f[2], health, streak);
-
-        } else if (type.equals("TURTLE")) {
-            pet = new TurtlePet(f[0], f[2], health, streak);
-
-        } else if (type.equals("DOG")) {
-            pet = new DogPet(f[0], f[2], health, streak);
-
-        } else {
-            throw new InvalidInputException("Unknown pet type: " + type);
-        }
+    pet = new CatPet(f[0], f[2], health, streak);
+} else {
+    throw new InvalidInputException("Unknown pet type: " + type);
+}
 
         pet.setHunger(hunger);
         pet.setCoins(coins);

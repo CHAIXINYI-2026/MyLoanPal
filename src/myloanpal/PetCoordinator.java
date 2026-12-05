@@ -29,7 +29,7 @@ public class PetCoordinator {
         return pet;
     }
 
-    /** Adopts a new pet (CAT, TURTLE or DOG) for a student and saves it. */
+    /** Adopts a new pet (CAT) for a student and saves it. */
     public Pet adopt(String userId, String type, String name) throws InvalidInputException {
         if (userId == null || userId.trim().isEmpty()) {
             throw new InvalidInputException("User ID cannot be empty.");
@@ -41,16 +41,11 @@ public class PetCoordinator {
         String petName = name.trim().replace("|", " ");
         String t = (type == null) ? "" : type.trim().toUpperCase();
 
-        Pet pet;
-        if (t.equals("CAT")) {
-            pet = new CatPet(id, petName, 60, 0);
-        } else if (t.equals("TURTLE")) {
-            pet = new TurtlePet(id, petName, 60, 0);
-        } else if (t.equals("DOG")) {
-            pet = new DogPet(id, petName, 60, 0);
-        } else {
-            throw new InvalidInputException("Unknown pet type: " + type);
-        }
+        if (!t.equals("CAT")) {
+    throw new InvalidInputException("Only CAT is supported.");
+}
+
+Pet pet = new CatPet(id, petName, 60, 0);
         petManager.add(pet);
         petManager.save();
         return pet;

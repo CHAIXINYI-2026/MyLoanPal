@@ -61,5 +61,51 @@ public class UserManager {
     public int getUserCount() {
         return userCount;
     }
+        /** Creates a new student account, saves it, and returns it. The user ID is generated. */
+    public User register(String name, String password, String confirm) throws InvalidInputException {
+        String n = (name == null) ? "" : name.trim();
+        String p = (password == null) ? "" : password;
+        if (n.isEmpty()) {
+            throw new InvalidInputException("Please enter your name.");
+        }
+        if (n.length() > 30) {
+            throw new InvalidInputException("The name must be 30 characters or fewer.");
+        }
+        if (n.contains("|") || p.contains("|")) {
+            throw new InvalidInputException("The characters | cannot be used.");
+        }
+        if (p.length() < 4) {
+            throw new InvalidInputException("The password must be at least 4 characters.");
+        }
+        if (!p.equals(confirm)) {
+            throw new InvalidInputException("The two passwords do not match.");
+        }
+        if (userCount >= users.length) {
+            throw new InvalidInputException("No more accounts can be created.");
+        }
+
+        // next ID: one more than the largest U number now in use
+        int max = 0;
+        for (int i = 0; i < userCount; i++) {
+            String id = users[i].getUserId();
+            if (id.length() > 1 && (id.charAt(0) == 'U' || id.charAt(0) == 'u')) {
+                try {
+                    int number = Integer.parseInt(id.substring(1));
+                    if (number > max) {
+                        max = number;
+                    }
+                } catch (NumberFormatException e) {
+                    // not a U number, ignore it
+                }
+            }
+        }
+        String newId = String.format("U%03d", max + 1);
+
+        User user = User.fromLine(newId + "|STUDENT|" + n + "|" + p);
+        users[userCount] = user;
+        userCount++;
+        saveUsers();
+        return user;
+    }
 }
 

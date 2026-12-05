@@ -1,3 +1,4 @@
+package myloanpal;
 public class LoanManager {
     private Loan[] list = new Loan[200];
     private int count = 0;

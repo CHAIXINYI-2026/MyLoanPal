@@ -1,3 +1,5 @@
+package myloanpal;
+
 public abstract class Loan {
     protected String loanId;
     protected String userId;

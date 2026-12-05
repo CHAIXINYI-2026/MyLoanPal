@@ -1,4 +1,6 @@
-public class CarLoan extends Loan {
+package myloanpal;
+
+    public class CarLoan extends Loan {
 
     public CarLoan(String loanId, String userId, double principal,
                    double annualRate, int months, double balance) {

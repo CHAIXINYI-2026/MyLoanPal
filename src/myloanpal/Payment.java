@@ -1,3 +1,5 @@
+package myloanpal;
+
 public class Payment {
     private String loanId;
     private String date;

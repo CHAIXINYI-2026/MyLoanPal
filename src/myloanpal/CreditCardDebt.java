@@ -1,3 +1,4 @@
+package myloanpal;
 public class CreditCardDebt extends Loan {
 
     public CreditCardDebt(String loanId, String userId, double principal,

@@ -1,12 +1,17 @@
 package myloanpal;
 
 import java.awt.BasicStroke;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dialog;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
@@ -25,13 +30,20 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import javax.imageio.ImageIO;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.Timer;
+import javax.swing.border.EmptyBorder;
 
 public class LoginFrame extends JFrame {
 
@@ -50,12 +62,18 @@ public class LoginFrame extends JFrame {
     private final JButton togglePwdBtn = new JButton();
     private final JButton loginButton = new JButton();
     private final JButton demoFillBtn = new JButton();
+    private final JButton createAccountBtn = new JButton();   // NEW: opens the account form
+
+    // NEW: where the "Create an account" line sits on the picture (a share of the picture height).
+    // If it overlaps something in your picture, change this number: bigger = lower on the screen.
+    private static final double CREATE_LINK_Y = 0.748;
 
     // 交互与轻量动态状态
     private boolean isTypingPassword = false;
     private boolean isPasswordVisible = false;
     private boolean isLoginHovered = false;
     private boolean isLoginPressed = false;
+    private boolean isCreateHovered = false;   // NEW
     private float animTime = 0f;
     private int noteTick = 0;
 
@@ -84,6 +102,7 @@ public class LoginFrame extends JFrame {
         setupGhostButton(togglePwdBtn, "Show / Hide Password");
         setupGhostButton(loginButton, "Log in");
         setupGhostButton(demoFillBtn, "Click to auto-fill U001 / 1234");
+        setupGhostButton(createAccountBtn, "Create a new student account");   // NEW
 
         setupInteractions();
 
@@ -92,6 +111,7 @@ public class LoginFrame extends JFrame {
         panel.add(togglePwdBtn);
         panel.add(loginButton);
         panel.add(demoFillBtn);
+        panel.add(createAccountBtn);   // NEW
 
         setContentPane(panel);
         getRootPane().setDefaultButton(loginButton);
@@ -155,6 +175,13 @@ public class LoginFrame extends JFrame {
             errorMessage = "";
             panel.repaint();
         });
+
+        // NEW: "Create an account" link
+        createAccountBtn.addMouseListener(new MouseAdapter() {
+            @Override public void mouseEntered(MouseEvent e) { isCreateHovered = true; panel.repaint(); }
+            @Override public void mouseExited(MouseEvent e) { isCreateHovered = false; panel.repaint(); }
+        });
+        createAccountBtn.addActionListener(e -> showRegisterDialog());
 
         // Log in 按钮悬停与按压反馈
         loginButton.addMouseListener(new MouseAdapter() {
@@ -251,6 +278,162 @@ public class LoginFrame extends JFrame {
             throw new InvalidInputException("Wrong User ID or password.");
         }
         return user;
+    }
+
+    // ==================== NEW: create an account ====================
+    /** Shows the account form. A new student also chooses and adopts a pet here. */
+    private void showRegisterDialog() {
+        Color grid = new Color(215, 230, 217);
+        Color muted = new Color(125, 140, 130);
+
+        JDialog dialog = new JDialog(this, "Create account", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        User[] created = {null};
+
+        JTextField nameField = new JTextField();
+        JPasswordField passField = new JPasswordField();
+        JPasswordField confirmField = new JPasswordField();
+        
+        styleDialogField(nameField);
+        styleDialogField(passField);
+        styleDialogField(confirmField);
+        
+       
+        JPanel root = new JPanel(new BorderLayout(0, 16));
+        root.setBackground(cardCreamBg);
+        root.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(grid, 2), new EmptyBorder(24, 28, 22, 28)));
+
+        JPanel head = new JPanel(new GridLayout(2, 1, 0, 3));
+        head.setOpaque(false);
+        head.add(dialogLabel("Create account", 21, true, inputTextColor));
+        head.add(dialogLabel("Choose a pet to look after your money habits.", 13, false, muted));
+        root.add(head, BorderLayout.NORTH);
+
+        JPanel form = new JPanel(new GridLayout(3, 2, 12, 12));
+        form.setOpaque(false);
+        form.add(dialogLabel("Your name", 14, true, inputTextColor));
+        form.add(nameField);
+        form.add(dialogLabel("Password", 14, true, inputTextColor));
+        form.add(passField);
+        form.add(dialogLabel("Confirm password", 14, true, inputTextColor));
+        form.add(confirmField);
+        root.add(form, BorderLayout.CENTER);
+
+        FormButton cancel = new FormButton("Cancel", false, brandTeal);
+        FormButton ok = new FormButton("Create account", true, brandTeal);
+        cancel.addActionListener(e -> dialog.dispose());
+        ok.addActionListener(e -> {
+            try {
+                User user = userManager.register(nameField.getText(),
+                        new String(passField.getPassword()), new String(confirmField.getPassword()));
+                
+                try {
+                    new PetCoordinator(petManager).adopt(user.getUserId(), "CAT", "Mochi");
+                } catch (InvalidInputException petProblem) {
+                    System.out.println("The pet could not be adopted now: " + petProblem.getMessage());
+                }
+                created[0] = user;
+                dialog.dispose();
+            } catch (InvalidInputException ex) {
+                MintDialog.showMessageDialog(dialog, ex.getMessage(), "Cannot create account",
+                        MintDialog.WARNING_MESSAGE);
+            }
+        });
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        buttons.setOpaque(false);
+        buttons.add(cancel);
+        buttons.add(ok);
+        root.add(buttons, BorderLayout.SOUTH);
+
+        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "close");
+        root.getActionMap().put("close", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                dialog.dispose();
+            }
+        });
+
+        dialog.setContentPane(root);
+        dialog.getRootPane().setDefaultButton(ok);
+        dialog.pack();
+        dialog.setSize(Math.max(dialog.getWidth(), 480), dialog.getHeight());
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+
+        if (created[0] != null) {
+            idField.setText(created[0].getUserId());
+            passwordField.setText("");
+            errorMessage = "";
+            passwordField.requestFocusInWindow();
+            panel.repaint();
+            MintDialog.showMessageDialog(this,
+                    "Your account is ready.\nYour user ID is " + created[0].getUserId()
+                            + ". Please log in with it.",
+                    "Account created", MintDialog.INFORMATION_MESSAGE);
+        }
+    }
+
+    private JLabel dialogLabel(String text, int size, boolean bold, Color color) {
+        JLabel l = new JLabel(text);
+        l.setFont(new Font("Segoe UI", bold ? Font.BOLD : Font.PLAIN, size));
+        l.setForeground(color);
+        return l;
+    }
+
+    private void styleDialogField(JTextField field) {
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        field.setForeground(inputTextColor);
+        field.setBackground(Color.WHITE);
+        field.setCaretColor(brandTeal);
+        field.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(215, 230, 217), 1), new EmptyBorder(10, 14, 10, 14)));
+        field.setPreferredSize(new Dimension(200, 44));
+    }
+
+    /** A pill-shaped button for the account form. */
+    private static class FormButton extends JButton {
+        private final boolean main;
+        private final Color color;
+        private boolean hover = false;
+
+        FormButton(String text, boolean main, Color color) {
+            super(text);
+            this.main = main;
+            this.color = color;
+            setFont(new Font("Segoe UI", Font.BOLD, 14));
+            setForeground(main ? Color.WHITE : new Color(56, 78, 72));
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setOpaque(false);
+            setCursor(new Cursor(Cursor.HAND_CURSOR));
+            setBorder(BorderFactory.createEmptyBorder(10, 24, 10, 24));
+            addMouseListener(new MouseAdapter() {
+                @Override public void mouseEntered(MouseEvent e) { hover = true; repaint(); }
+                @Override public void mouseExited(MouseEvent e) { hover = false; repaint(); }
+            });
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth();
+            int h = getHeight();
+            if (main) {
+                g2.setColor(getModel().isPressed() ? color.darker().darker() : (hover ? color.darker() : color));
+                g2.fillRoundRect(0, 0, w, h, h, h);
+            } else {
+                g2.setColor(hover ? new Color(244, 248, 244) : Color.WHITE);
+                g2.fillRoundRect(0, 0, w, h, h, h);
+                g2.setColor(new Color(190, 208, 194));
+                g2.setStroke(new BasicStroke(1.5f));
+                g2.drawRoundRect(0, 0, w - 1, h - 1, h, h);
+            }
+            g2.dispose();
+            super.paintComponent(g);
+        }
     }
 
     // ==================== 核心画布：1:1 对齐底图 + 无缝输入遮罩 + 动效层 ====================
@@ -350,6 +533,7 @@ public class LoginFrame extends JFrame {
             togglePwdBtn.setBounds(rx(0.902), ry(0.536), rw(0.036), rh(0.056));
             loginButton.setBounds(rx(0.635), ry(0.640), rw(0.318), rh(0.095));
             demoFillBtn.setBounds(rx(0.680), ry(0.790), rw(0.230), rh(0.038));
+            createAccountBtn.setBounds(rx(0.680), ry(CREATE_LINK_Y), rw(0.230), rh(0.034));   // NEW
 
             int fontSize = Math.max(13, (int) (imgH * 0.022));
             Font f = new Font("Segoe UI", Font.PLAIN, fontSize);
@@ -415,6 +599,31 @@ public class LoginFrame extends JFrame {
                int textW = g2.getFontMetrics().stringWidth(errorMessage);
                int centerX = rx(0.794) - textW / 2; // 以右侧卡片中心线 (0.794) 自动水平居中
                g2.drawString(errorMessage, centerX, ry(0.618));
+            }
+
+            // NEW: "New here? Create an account" (drawn here, so the background picture is unchanged)
+            {
+                int size = Math.max(11, (int) (imgH * 0.025));
+                Font plain = new Font("Segoe UI", Font.PLAIN, size);
+                Font bold = new Font("Segoe UI", Font.BOLD, size);
+                String lead = "New here? ";
+                String link = "Create an account";
+                FontMetrics fmPlain = g2.getFontMetrics(plain);
+                FontMetrics fmBold = g2.getFontMetrics(bold);
+                int total = fmPlain.stringWidth(lead) + fmBold.stringWidth(link);
+                int startX = rx(0.794) - total / 2;
+                int baseY = ry(CREATE_LINK_Y + 0.0235);
+                g2.setFont(plain);
+                g2.setColor(new Color(110, 120, 114));
+                g2.drawString(lead, startX, baseY);
+                int linkX = startX + fmPlain.stringWidth(lead);
+                g2.setFont(bold);
+                g2.setColor(isCreateHovered ? new Color(30, 96, 80) : brandTeal);
+                g2.drawString(link, linkX, baseY);
+                if (isCreateHovered) {
+                    g2.setStroke(new BasicStroke(1.4f));
+                    g2.drawLine(linkX, baseY + 3, linkX + fmBold.stringWidth(link), baseY + 3);
+                }
             }
 
             // 7. 漂浮小音符 / 爱心 / 金币粒子

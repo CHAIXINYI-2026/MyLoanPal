@@ -1,3 +1,4 @@
+package myloanpal;
 public class PaymentManager {
     private Payment[] list = new Payment[500];
     private int count = 0;

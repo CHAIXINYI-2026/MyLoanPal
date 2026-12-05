@@ -1,3 +1,4 @@
+package myloanpal;
 public class EducationLoan extends Loan {
 
     public EducationLoan(String loanId, String userId, double principal,
