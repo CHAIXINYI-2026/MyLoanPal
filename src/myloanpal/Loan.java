@@ -33,6 +33,14 @@ public abstract class Loan {
 
     // Setter (used to update balance after a payment)
     public void setBalance(double balance) { this.balance = balance; }
+    
+    public void setAnnualRate(double annualRate) {
+    this.annualRate = annualRate;
+}
+
+public void setMonths(int months) {
+    this.months = months;
+}
 
     // Format per File Format Document:
     // loanId|userId|loanType|principal|annualRatePercent|months|balance

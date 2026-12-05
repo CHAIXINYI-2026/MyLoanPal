@@ -1,7 +1,6 @@
 package myloanpal;
 
 import java.awt.BasicStroke;
-import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -20,6 +19,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -34,9 +34,6 @@ import javax.swing.Timer;
  * Pop-up windows with one soft mint look for the whole application: a rounded white card
  * with a shadow, a coloured round icon, a title, a short message and pill-shaped buttons.
  * The pop-up fades in, can be dragged, and closes with the Escape key.
- *
- * The method names and constants follow JOptionPane, so pages call
- * MintDialog.showMessageDialog(...) and MintDialog.showConfirmDialog(...) the same way.
  */
 public class MintDialog {
     // message types (same values as JOptionPane)
@@ -57,7 +54,7 @@ public class MintDialog {
     public static final int OK_OPTION = 0;
     public static final int CLOSED_OPTION = -1;
 
-    // palette: change these to restyle every pop-up
+    // palette
     private static final Color GREEN = new Color(94, 143, 108);
     private static final Color GREEN_LIGHT = new Color(221, 238, 225);
     private static final Color AMBER = new Color(217, 154, 43);
@@ -74,7 +71,7 @@ public class MintDialog {
     private static final int SHADOW = 16;
     private static final int ARC = 28;
 
-    // ---------- the same calls as JOptionPane ----------
+    // ---------- standard message & confirm calls ----------
     public static void showMessageDialog(Component parent, Object message) {
         showMessageDialog(parent, message, "Message", INFORMATION_MESSAGE);
     }
@@ -107,15 +104,31 @@ public class MintDialog {
         return show(parent, message, title, messageType, new String[]{"OK"}, new int[]{OK_OPTION});
     }
 
-    // ---------- building the pop-up ----------
-    /** Shows the pop-up and returns the result of the button pressed. The last button is the main one. */
+    // ---------- custom component / form calls ----------
+    public static void showCustomMessageDialog(Component parent, JComponent content, String title) {
+        showComponent(parent, content, title, INFORMATION_MESSAGE,
+                new String[]{"OK"}, new int[]{OK_OPTION});
+    }
+
+    public static int showCustomConfirmDialog(Component parent, JComponent content, String title, int optionType) {
+        if (optionType == YES_NO_OPTION) {
+            return showComponent(parent, content, title, QUESTION_MESSAGE,
+                    new String[]{"No", "Yes"}, new int[]{NO_OPTION, YES_OPTION});
+        } else if (optionType == OK_CANCEL_OPTION) {
+            return showComponent(parent, content, title, QUESTION_MESSAGE,
+                    new String[]{"Cancel", "OK"}, new int[]{CANCEL_OPTION, OK_OPTION});
+        }
+        return showComponent(parent, content, title, QUESTION_MESSAGE,
+                new String[]{"OK"}, new int[]{OK_OPTION});
+    }
+
+    // ---------- building text pop-up ----------
     private static int show(Component parent, Object message, String titleText, int messageType,
                             String[] labels, int[] results) {
         String title = (titleText == null || titleText.trim().isEmpty()) ? "Message" : titleText.trim();
         String lower = title.toLowerCase();
         boolean danger = lower.contains("delete") || lower.contains("remove") || lower.contains("reset");
 
-        // colours and symbol for this kind of message
         Color accent = GREEN;
         Color light = GREEN_LIGHT;
         Color mainButton = GREEN;
@@ -150,13 +163,114 @@ public class MintDialog {
         JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setUndecorated(true);
         try {
-            dialog.setBackground(new Color(0, 0, 0, 0));   // lets the rounded corners and shadow show
+            dialog.setBackground(new Color(0, 0, 0, 0));
         } catch (UnsupportedOperationException e) {
-            // an old screen without transparency: the pop-up still works
+            // Fallback for older platforms
         }
         int[] result = {CLOSED_OPTION};
 
-        // the root panel paints the shadow and the rounded white card
+        JPanel root = createCardRootPanel(SHADOW + 26, SHADOW + 34, SHADOW + 30, SHADOW + 34);
+
+        if (!symbol.isEmpty()) {
+            IconBadge icon = new IconBadge(symbol, accent, light);
+            icon.setAlignmentX(Component.CENTER_ALIGNMENT);
+            root.add(icon);
+            root.add(Box.createVerticalStrut(12));
+        }
+
+        JLabel titleLabel = new JLabel(title);
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 19));
+        titleLabel.setForeground(TEXT_DARK);
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        root.add(titleLabel);
+        root.add(Box.createVerticalStrut(8));
+
+        JLabel messageLabel = new JLabel("<html><div style='text-align:center;width:300px'>"
+                + toHtml(clean(message)) + "</div></html>");
+        messageLabel.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        messageLabel.setForeground(TEXT_MUTED);
+        messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        root.add(messageLabel);
+        root.add(Box.createVerticalStrut(22));
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        buttons.setOpaque(false);
+        buttons.setAlignmentX(Component.CENTER_ALIGNMENT);
+        PillButton mainBtn = null;
+        for (int i = 0; i < labels.length; i++) {
+            boolean isMain = (i == labels.length - 1);
+            PillButton b = new PillButton(labels[i], isMain, mainButton);
+            final int value = results[i];
+            b.addActionListener(e -> {
+                result[0] = value;
+                dialog.dispose();
+            });
+            buttons.add(b);
+            if (isMain) {
+                mainBtn = b;
+            }
+        }
+        root.add(buttons);
+
+        attachWindowInteractions(dialog, root, owner, mainBtn);
+        dialog.setVisible(true);
+        return result[0];
+    }
+
+    // ---------- building custom component pop-up ----------
+    private static int showComponent(Component parent, JComponent customContent, String titleText,
+                                     int messageType, String[] labels, int[] results) {
+        String title = (titleText == null || titleText.trim().isEmpty()) ? "Message" : titleText.trim();
+        Window owner = (parent instanceof Window) ? (Window) parent
+                : (parent != null ? SwingUtilities.getWindowAncestor(parent) : null);
+
+        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        try {
+            dialog.setBackground(new Color(0, 0, 0, 0));
+        } catch (UnsupportedOperationException e) {
+            // Fallback for older platforms
+        }
+        int[] result = {CLOSED_OPTION};
+
+        JPanel root = createCardRootPanel(SHADOW + 22, SHADOW + 28, SHADOW + 26, SHADOW + 28);
+
+        JLabel titleLabel = new JLabel(title);
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        titleLabel.setForeground(TEXT_DARK);
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        root.add(titleLabel);
+        root.add(Box.createVerticalStrut(14));
+
+        customContent.setAlignmentX(Component.CENTER_ALIGNMENT);
+        root.add(customContent);
+        root.add(Box.createVerticalStrut(20));
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        buttons.setOpaque(false);
+        buttons.setAlignmentX(Component.CENTER_ALIGNMENT);
+        PillButton mainBtn = null;
+        for (int i = 0; i < labels.length; i++) {
+            boolean isMain = (i == labels.length - 1);
+            PillButton b = new PillButton(labels[i], isMain, GREEN);
+            final int value = results[i];
+            b.addActionListener(e -> {
+                result[0] = value;
+                dialog.dispose();
+            });
+            buttons.add(b);
+            if (isMain) {
+                mainBtn = b;
+            }
+        }
+        root.add(buttons);
+
+        attachWindowInteractions(dialog, root, owner, mainBtn);
+        dialog.setVisible(true);
+        return result[0];
+    }
+
+    private static JPanel createCardRootPanel(int top, int left, int bottom, int right) {
         JPanel root = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -180,54 +294,11 @@ public class MintDialog {
         };
         root.setOpaque(false);
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
-        root.setBorder(BorderFactory.createEmptyBorder(SHADOW + 26, SHADOW + 34, SHADOW + 26 + 4, SHADOW + 34));
+        root.setBorder(BorderFactory.createEmptyBorder(top, left, bottom, right));
+        return root;
+    }
 
-        // round icon
-        if (!symbol.isEmpty()) {
-            IconBadge icon = new IconBadge(symbol, accent, light);
-            icon.setAlignmentX(Component.CENTER_ALIGNMENT);
-            root.add(icon);
-            root.add(javax.swing.Box.createVerticalStrut(12));
-        }
-
-        // title
-        JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 19));
-        titleLabel.setForeground(TEXT_DARK);
-        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        root.add(titleLabel);
-        root.add(javax.swing.Box.createVerticalStrut(8));
-
-        // message
-        JLabel messageLabel = new JLabel("<html><div style='text-align:center;width:300px'>"
-                + toHtml(clean(message)) + "</div></html>");
-        messageLabel.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        messageLabel.setForeground(TEXT_MUTED);
-        messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        root.add(messageLabel);
-        root.add(javax.swing.Box.createVerticalStrut(22));
-
-        // buttons: the last one is the main one
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
-        buttons.setOpaque(false);
-        buttons.setAlignmentX(Component.CENTER_ALIGNMENT);
-        PillButton mainBtn = null;
-        for (int i = 0; i < labels.length; i++) {
-            boolean isMain = (i == labels.length - 1);
-            PillButton b = new PillButton(labels[i], isMain, mainButton);
-            final int value = results[i];
-            b.addActionListener(e -> {
-                result[0] = value;
-                dialog.dispose();
-            });
-            buttons.add(b);
-            if (isMain) {
-                mainBtn = b;
-            }
-        }
-        root.add(buttons);
-
-        // Escape closes the pop-up
+    private static void attachWindowInteractions(JDialog dialog, JPanel root, Window owner, PillButton mainBtn) {
         root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "close");
         root.getActionMap().put("close", new AbstractAction() {
             @Override
@@ -236,7 +307,6 @@ public class MintDialog {
             }
         });
 
-        // drag the pop-up by pressing anywhere on the card
         Point[] start = {null};
         MouseAdapter drag = new MouseAdapter() {
             @Override
@@ -261,7 +331,6 @@ public class MintDialog {
         dialog.pack();
         dialog.setLocationRelativeTo(owner);
 
-        // fade in
         try {
             dialog.setOpacity(0f);
             float[] alpha = {0f};
@@ -276,15 +345,11 @@ public class MintDialog {
             });
             fade.start();
         } catch (UnsupportedOperationException e) {
-            // no fade on this screen
+            // No fade on unsupported platforms
         }
-
-        dialog.setVisible(true);   // waits here until the pop-up is closed
-        return result[0];
     }
 
     // ---------- helpers ----------
-    /** Turns a message into plain text: removes HTML tags and characters the font cannot show. */
     private static String clean(Object message) {
         String s = String.valueOf(message);
         s = s.replaceAll("(?i)<br\\s*/?>", "\n").replaceAll("(?i)</(div|p)>", "\n").replaceAll("<[^>]*>", "");
@@ -292,23 +357,21 @@ public class MintDialog {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             if (Character.isSurrogate(c) || c == '\ufe0f') {
-                continue;   // emoji and similar signs
+                continue;
             }
             sb.append(c);
         }
         return sb.toString().replaceAll("\n{3,}", "\n\n").trim();
     }
 
-    /** Makes plain text safe to show in an HTML label, and keeps line breaks. */
     private static String toHtml(String text) {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>");
     }
 
-    /** The round icon at the top of the pop-up. */
     private static class IconBadge extends JComponent {
-        private String symbol;
-        private Color accent;
-        private Color light;
+        private final String symbol;
+        private final Color accent;
+        private final Color light;
 
         IconBadge(String symbol, Color accent, Color light) {
             this.symbol = symbol;
@@ -345,10 +408,9 @@ public class MintDialog {
         }
     }
 
-    /** A pill-shaped button. The main one is filled, the others have an outline. */
     private static class PillButton extends JButton {
-        private boolean main;
-        private Color fill;
+        private final boolean main;
+        private final Color fill;
         private boolean hover = false;
 
         PillButton(String text, boolean main, Color fill) {

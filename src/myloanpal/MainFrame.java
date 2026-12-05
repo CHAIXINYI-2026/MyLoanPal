@@ -40,6 +40,12 @@ public class MainFrame extends JFrame {
         // Load transactions
         TransactionManager txManager =
                 new TransactionManager();
+        
+        LoanManager loanManager = new LoanManager();
+                loanManager.load();
+                
+        PaymentManager paymentManager = new PaymentManager();
+                paymentManager.load();
 
         txManager.loadAll();
 
@@ -187,11 +193,9 @@ public class MainFrame extends JFrame {
 
             // Loan
             tabs.addTab(
-                    "Loan",
-                    new PlaceholderPanel(
-                            "Loan and repayment schedule",
-                            "KOIT MAY JIA"));
-
+                "Loan",
+                new LoanPanel(loanManager, paymentManager, userId));
+            
             // Simulator
             tabs.addTab(
                     "Simulator",
