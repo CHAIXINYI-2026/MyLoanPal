@@ -3,601 +3,652 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MyLoanPal — Mint Edition</title>
+  <title>MyLoanPal — Your Loan, Your Plan, Your Pal.</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      /* Exact RGB Palette from MintTheme.java */
-      --mint-bg: rgb(238, 246, 238);
-      --cream-card: rgb(255, 255, 255);
-      --emerald: rgb(180, 211, 187);
-      --emerald-hover: rgb(125, 158, 135);
-      --emerald-soft: rgb(220, 233, 223);
-      --emerald-text: rgb(55, 82, 65);
-      --text-ink: rgb(70, 86, 77);
-      --text-muted: rgb(135, 149, 139);
-      --border-warm: rgb(205, 220, 207);
-      --sketch-line: rgb(82, 96, 87);
-      --coral-red: rgb(225, 125, 120);
-      --warm-gold: rgb(230, 187, 105);
+      --mint-bg: #eef6ee;
+      --header-sage: #cfe0d2;
+      --cream-card: #ffffff;
+      --cream-translucent: rgba(252, 253, 251, 0.94);
+      --emerald-btn: #3a7d68;
+      --emerald-btn-hover: #2d6553;
+      --sage-btn: #b4d3bb;
+      --sage-btn-hover: #9ec4a7;
+      --warm-gold: #e6bb69;
+      --warm-cream-tint: #fdf8ee;
+      --text-ink: #37473f;
+      --text-muted: #7b8d83;
+      --border-warm: #d3e1d6;
+      --coral-red: #d96b66;
+      --income-green: #2e8555;
     }
 
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background-color: var(--mint-bg); color: var(--text-ink); min-height: 100vh; }
+    .hidden { display: none !important; }
 
-    body {
-      margin: 0;
-      background-color: var(--mint-bg);
-      color: var(--text-ink);
+    /* ==================== 1. LOGIN SCREEN ==================== */
+    .login-viewport {
       min-height: 100vh;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    /* Subtle Cat Paw Watermarks (PawWatermarkBorder) */
-    .paw-watermark {
-      position: fixed;
-      pointer-events: none;
-      opacity: 0.35;
-      z-index: 0;
-    }
-    .paw-br { right: 26px; bottom: 22px; }
-    .paw-bl { left: 26px; bottom: 22px; }
-
-    /* Top Header Bar */
-    .topbar {
-      max-width: 1060px;
-      margin: 18px auto 6px;
-      padding: 0 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      position: relative;
-      z-index: 2;
-    }
-
-    .brand-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--cream-card);
-      border: 1.5px solid var(--border-warm);
-      border-radius: 24px;
-      padding: 8px 18px;
-      font-weight: 700;
-      font-size: 16px;
-      color: var(--emerald-text);
-    }
-
-    .status-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .badge-pill {
-      background: var(--cream-card);
-      border: 1.4px solid var(--border-warm);
-      border-radius: 20px;
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--emerald-hover);
-    }
-
-    .badge-pill.java-live {
-      background: var(--emerald-soft);
-      color: var(--emerald-text);
-      border-color: var(--emerald);
-    }
-
-    .container {
-      max-width: 1060px;
-      margin: 12px auto 40px;
-      padding: 0 18px;
-      position: relative;
-      z-index: 2;
-    }
-
-    /* HandDrawnCardBorder Style */
-    .mint-card {
-      background: var(--cream-card);
-      border: 1.5px solid var(--border-warm);
-      border-radius: 24px;
-      padding: 20px 22px;
-      margin-bottom: 18px;
-      box-shadow: 0 3px 10px rgba(82, 96, 87, 0.03);
-    }
-
-    .card-title-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .card-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--emerald-text);
-      margin: 0;
-    }
-
-    .sketch-wave {
-      width: 28px;
-      height: 2px;
-      background: rgba(0, 133, 104, 0.35);
-      border-radius: 2px;
-    }
-
-    /* RoundedSketchBorder Inputs */
-    input, select {
-      background: var(--cream-card);
-      color: var(--text-ink);
-      border: 1.4px solid var(--border-warm);
-      border-radius: 14px;
-      padding: 9px 14px;
-      font-size: 14px;
-      outline: none;
-      transition: all 0.15s ease;
-    }
-
-    input:focus, select:focus {
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 3px rgba(0, 133, 104, 0.14);
-    }
-
-    /* Pill Buttons from MintTheme */
-    .btn {
-      border-radius: 30px;
-      padding: 9px 20px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      border: 1.5px solid transparent;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn:active { transform: translateY(1px); }
-
-    .btn-primary {
-      background: var(--emerald);
-      color: var(--emerald-text);
-    }
-    .btn-primary:hover {
-      background: var(--emerald-hover);
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: var(--cream-card);
-      border-color: var(--border-warm);
-      color: var(--text-ink);
-    }
-    .btn-secondary:hover {
-      background: var(--emerald-soft);
-    }
-
-    .btn-danger {
-      background: var(--cream-card);
-      border-color: var(--coral-red);
-      color: var(--coral-red);
-    }
-    .btn-danger:hover {
-      background: rgb(255, 240, 238);
-    }
-
-    /* Capsule Tab Navigation (styleTabbedPane) */
-    .tab-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .tab-pill {
-      background: var(--cream-card);
-      border: 1.3px solid var(--border-warm);
-      color: var(--text-ink);
-      border-radius: 22px;
-      padding: 10px 20px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .tab-pill.active {
-      background: var(--emerald);
-      border-color: var(--emerald);
-      color: var(--emerald-text);
-    }
-
-    /* Summary Grid */
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .stat-card {
-      background: var(--cream-card);
-      border: 1.5px solid var(--border-warm);
-      border-radius: 22px;
-      padding: 16px 20px;
-    }
-
-    .stat-label {
-      font-size: 13px;
-      color: var(--text-muted);
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-
-    .stat-val {
-      font-size: 24px;
-      font-weight: 700;
-      color: var(--emerald-text);
-    }
-
-    /* Candy Progress Bar (styleProgressBar) */
-    .candy-bar-wrap {
       width: 100%;
-      height: 26px;
-      background: var(--cream-card);
-      border: 1.5px solid var(--border-warm);
-      border-radius: 20px;
-      padding: 2px;
+      background-color: #f3efe6;
+      background-image: url('images/login_room.png');
+      background-size: cover;
+      background-position: left center;
+      background-repeat: no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 24px 6vw;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--cream-translucent);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid #e2e8e2;
+      border-radius: 30px;
+      padding: 36px 32px 30px;
+      box-shadow: 0 12px 32px rgba(55, 71, 63, 0.08);
+      text-align: center;
       position: relative;
-      overflow: hidden;
-      margin: 8px 0 12px;
     }
 
-    .candy-bar-fill {
-      height: 100%;
-      border-radius: 16px;
-      background: var(--emerald);
-      transition: width 0.3s ease, background 0.3s ease;
+    .brand-logo-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+    .brand-title { font-size: 30px; font-weight: 800; color: #467867; letter-spacing: -0.5px; margin: 0; }
+    .brand-sub { font-size: 13.5px; color: #6a7d73; margin: 0 0 26px; font-weight: 500; }
+
+    .pill-input-wrap {
+      display: flex; align-items: center; background: #ffffff;
+      border: 1.5px solid #d5e0d7; border-radius: 26px; padding: 6px 16px; margin-bottom: 14px;
+    }
+    .pill-input-wrap:focus-within { border-color: #467867; box-shadow: 0 0 0 3px rgba(70, 120, 103, 0.12); }
+    .pill-input-wrap input { border: none; outline: none; flex: 1; padding: 8px 10px; font-size: 14px; color: var(--text-ink); background: transparent; }
+
+    .login-submit-btn {
+      width: 100%; background: var(--emerald-btn); color: #ffffff; border: none; border-radius: 28px;
+      padding: 13px 20px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px;
+    }
+    .login-submit-btn:hover { background: var(--emerald-btn-hover); }
+
+    /* ==================== MODALS ==================== */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(55, 71, 63, 0.28);
+      display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .mint-modal {
+      background: #ffffff; border: 1.5px solid var(--border-warm); border-radius: 26px;
+      padding: 28px 32px; width: 100%; max-width: 480px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+    }
+    .modal-grid-row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .modal-grid-row label { font-size: 13.5px; font-weight: 700; }
+
+    /* ==================== 2. APP HEADER & TABS ==================== */
+    .top-welcome-bar {
+      background: var(--header-sage); padding: 12px 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .welcome-text { font-size: 14px; font-weight: 700; color: #2f4a3c; }
+    .logout-pill {
+      background: #ffffff; color: var(--text-ink); border: 1px solid #c5d6c8;
+      border-radius: 20px; padding: 6px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
 
-    .candy-bar-text {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-ink);
-    }
-
-    /* Mochi Companion Box */
-    .pet-layout {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      flex-wrap: wrap;
-    }
-
-    .mochi-stage {
-      width: 220px;
-      height: 155px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-      user-select: none;
-    }
-
-    @keyframes floatBob {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
-    }
-
-    .mochi-bob {
-      animation: floatBob 2.6s ease-in-out infinite;
-    }
-
-    .heart-pop {
-      position: absolute;
-      color: #ec6666;
-      font-size: 16px;
-      pointer-events: none;
-      animation: heartRise 0.9s ease-out forwards;
-    }
-
-    @keyframes heartRise {
-      0% { opacity: 1; transform: translateY(0) scale(0.9); }
-      100% { opacity: 0; transform: translateY(-38px) scale(1.25); }
-    }
-
-    /* Tables */
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th {
-      text-align: left;
-      padding: 10px 12px;
-      background: var(--mint-bg);
-      color: var(--emerald-text);
-      font-weight: 700;
+    .nav-tabs-bar {
+      background: #e3f0e5; padding: 10px 24px; display: flex; gap: 8px; flex-wrap: wrap;
       border-bottom: 1.5px solid var(--border-warm);
     }
-    td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--emerald-soft);
-      color: var(--text-ink);
+    .nav-tab {
+      background: transparent; border: none; padding: 8px 16px; border-radius: 18px;
+      font-size: 13.5px; font-weight: 700; color: #4b6155; cursor: pointer;
     }
-    tr:hover td { background: rgba(238, 246, 238, 0.5); }
+    .nav-tab:hover { background: rgba(255, 255, 255, 0.6); }
+    .nav-tab.active { background: #ffffff; color: #2c4a3b; box-shadow: 0 2px 6px rgba(55, 71, 63, 0.08); }
 
-    .ai-bubble {
-      background: var(--mint-bg);
-      border: 1.4px solid var(--border-warm);
-      border-radius: 18px;
-      padding: 14px 16px;
-      margin-top: 12px;
-      font-size: 14px;
-      line-height: 1.55;
-      white-space: pre-wrap;
+    .main-workspace { max-width: 1180px; margin: 18px auto 40px; padding: 0 20px; }
+
+    .panel-box {
+      background: #ffffff; border: 1.5px solid var(--border-warm);
+      border-radius: 20px; padding: 20px 24px; margin-bottom: 18px;
+    }
+    .section-heading { font-size: 20px; font-weight: 800; color: #2f4338; margin: 0 0 4px; }
+    .section-sub { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+    .form-input, .form-select {
+      width: 100%; background: #ffffff; border: 1.4px solid var(--border-warm);
+      border-radius: 12px; padding: 9px 12px; font-size: 13.5px; color: var(--text-ink); outline: none;
+    }
+    .form-input:focus, .form-select:focus { border-color: #467867; }
+
+    .btn-sage {
+      background: var(--sage-btn); color: #2c4739; border: none; border-radius: 22px;
+      padding: 9px 20px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sage:hover { background: var(--sage-btn-hover); }
+
+    .btn-outline-red {
+      background: #ffffff; color: var(--coral-red); border: 1.5px solid var(--coral-red);
+      border-radius: 22px; padding: 8px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-outline-gray {
+      background: #ffffff; color: var(--text-ink); border: 1.5px solid var(--border-warm);
+      border-radius: 22px; padding: 8px 20px; font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
 
-    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { background: #eaf3ec; color: #344b3e; font-weight: 700; text-align: left; padding: 11px 14px; border-bottom: 1.5px solid var(--border-warm); }
+    td { padding: 11px 14px; border-bottom: 1px solid #eef5ef; }
+    tr.selected-row td { background: #e3f0e5; }
+    tr:hover td { background: #f6faf7; cursor: pointer; }
+
+    .progress-track { width: 100%; height: 11px; background: #edf3ee; border-radius: 10px; overflow: hidden; margin: 8px 0; }
+    .progress-fill { height: 100%; background: #678f79; border-radius: 10px; transition: width 0.3s ease; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+
+    .mini-stat-box { border: 1.4px solid var(--border-warm); border-radius: 14px; padding: 14px 16px; background: #fcfdfc; }
+    .mini-stat-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .mini-stat-value { font-size: 20px; font-weight: 800; color: #3f6f5b; margin-top: 4px; }
+
+    .quick-action-tile {
+      border: 1.4px solid var(--border-warm); border-radius: 14px; padding: 16px; text-align: center;
+      background: #ffffff; cursor: pointer; font-weight: 700; font-size: 13px; color: var(--text-ink);
+    }
+    .quick-action-tile:hover { background: #eef6ee; border-color: #7ca38c; }
+
+    /* Simulator Stepper */
+    .stepper-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1.4px solid var(--border-warm); border-radius: 12px; padding: 4px 10px; background: #fff;
+    }
+    .stepper-btn {
+      background: transparent; border: none; font-size: 18px; font-weight: 800;
+      color: #467867; cursor: pointer; padding: 4px 14px;
+    }
+
+    /* Pet Room Styling */
+    .pet-badge-box {
+      border-radius: 14px; padding: 14px; text-align: center; border: 1.3px solid var(--border-warm);
+    }
+
+    @media (max-width: 768px) {
+      .login-viewport { justify-content: center; background-position: center; }
+      .modal-grid-row { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Decorative Cat Paw Watermarks -->
-  <svg class="paw-watermark paw-bl" width="38" height="38" viewBox="0 0 40 40" fill="rgb(186,212,200)">
-    <ellipse cx="20" cy="25" rx="9" ry="7"/>
-    <ellipse cx="11" cy="15" rx="3" ry="4"/>
-    <ellipse cx="20" cy="12" rx="3" ry="4"/>
-    <ellipse cx="29" cy="15" rx="3" ry="4"/>
-  </svg>
-  <svg class="paw-watermark paw-br" width="38" height="38" viewBox="0 0 40 40" fill="rgb(186,212,200)">
-    <ellipse cx="20" cy="25" rx="9" ry="7"/>
-    <ellipse cx="11" cy="15" rx="3" ry="4"/>
-    <ellipse cx="20" cy="12" rx="3" ry="4"/>
-    <ellipse cx="29" cy="15" rx="3" ry="4"/>
-  </svg>
+  <!-- ==================== 1. LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="login-viewport">
+    <div class="login-card">
+      <div class="brand-logo-row">
+        <svg width="38" height="36" viewBox="0 0 44 40" fill="none">
+          <path d="M5 19L22 5L39 19" stroke="#467867" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M10 17V34H34V17" stroke="#467867" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="15" y="24" width="3.5" height="6" rx="1" fill="#689c88"/>
+          <rect x="20.5" y="20" width="3.5" height="10" rx="1" fill="#467867"/>
+          <rect x="26" y="16" width="3.5" height="14" rx="1" fill="#689c88"/>
+        </svg>
+        <h1 class="brand-title">MyLoanPal</h1>
+      </div>
+      <p class="brand-sub">Your Loan, Your Plan, Your Pal. &#9825;</p>
 
-  <!-- Top Bar -->
-  <div class="topbar">
-    <div class="brand-pill">
-      <span>MyLoanPal</span>
-      <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Cute Mint Cloud</span>
-    </div>
-    <div class="status-group">
-      <span id="backendBadge" class="badge-pill">Backend: Checking Java...</span>
-      <span id="userBadge" class="badge-pill hidden"></span>
-      <button id="logoutBtn" class="btn btn-secondary hidden" onclick="logout()">Logout</button>
+      <div class="pill-input-wrap">
+        <span style="color:#467867; font-size:16px;">&#128100;</span>
+        <input id="loginId" placeholder="User ID (e.g. U001 or A001)" value="U001" />
+      </div>
+
+      <div class="pill-input-wrap">
+        <span style="color:#467867; font-size:15px;">&#128274;</span>
+        <input id="loginPass" type="password" placeholder="e.g. 1234" />
+        <span onclick="togglePassVisibility()" style="cursor:pointer; color:#7b8d83; font-size:15px;" title="Show/Hide">&#128065;</span>
+      </div>
+
+      <button class="login-submit-btn" onclick="handleLogin()">Log in &rarr;</button>
+
+      <div style="margin-top:18px; font-size:13px; color:#6a7d73;">
+        New here? <a onclick="document.getElementById('createModal').classList.remove('hidden')" style="color:#3a7d68; font-weight:700; text-decoration:underline; cursor:pointer;">Create an account</a>
+        <div style="margin-top:8px; font-size:12.5px; color:#7b8d83; font-weight:600;">Demo account: U001 / 1234 &nbsp;|&nbsp; Admin: A001 / admin123</div>
+        <div id="syncStatusHint" style="margin-top:6px; font-size:11.5px; color:#5e8a75;">Syncing with Cloud...</div>
+      </div>
     </div>
   </div>
 
-  <div class="container">
-    <!-- 1. Login / Register Card -->
-    <div id="authSection" class="mint-card" style="max-width:440px; margin: 42px auto;">
-      <div class="card-title-row">
-        <h2 id="authTitle" class="card-title" style="font-size:18px;">Welcome to MyLoanPal</h2>
-        <div class="sketch-wave"></div>
+  <!-- CREATE ACCOUNT MODAL -->
+  <div id="createModal" class="modal-overlay hidden">
+    <div class="mint-modal">
+      <h2 style="margin:0 0 4px; font-size:20px; color:#2f4338;">Create account</h2>
+      <p style="margin:0 0 20px; font-size:13px; color:var(--text-muted);">Choose a pet to look after your money habits.</p>
+      <div class="modal-grid-row"><label>Your name</label><input id="regName" class="form-input" placeholder="Enter your name" /></div>
+      <div class="modal-grid-row"><label>Password</label><input id="regPass" type="password" class="form-input" placeholder="Min 4 characters" /></div>
+      <div class="modal-grid-row"><label>Confirm password</label><input id="regPassConfirm" type="password" class="form-input" placeholder="Re-enter password" /></div>
+      <div style="display:flex; justify-content:center; gap:12px; margin-top:22px;">
+        <button class="btn-outline-gray" onclick="document.getElementById('createModal').classList.add('hidden')">Cancel</button>
+        <button class="login-submit-btn" style="width:auto; margin:0; padding:10px 24px; font-size:14px;" onclick="handleRegister()">Create account</button>
       </div>
+    </div>
+  </div>
 
-      <div id="loginForm">
-        <div style="margin-bottom:10px;">
-          <input id="loginId" placeholder="User ID (e.g. U001 or A001)" style="width:100%;" />
-        </div>
-        <div style="margin-bottom:14px;">
-          <input id="loginPass" type="password" placeholder="Password" style="width:100%;" />
-        </div>
-        <button class="btn btn-primary" onclick="handleLogin()" style="width:100%;">Login</button>
-        <p style="font-size:13px; color:var(--text-muted); margin-top:14px; text-align:center;">
-          New student? <a href="#" onclick="toggleAuth(true)" style="color:var(--emerald-hover); font-weight:700;">Create an account</a>
-        </p>
+  <!-- ADD NEW LOAN MODAL -->
+  <div id="addLoanModal" class="modal-overlay hidden">
+    <div class="mint-modal">
+      <h2 style="margin:0 0 18px; text-align:center; font-size:20px; color:#2f4338;">Add New Loan</h2>
+      <div class="modal-grid-row">
+        <label>Loan Type:</label>
+        <select id="newLoanType" class="form-select">
+          <option value="Education Loan">Education Loan</option>
+          <option value="Car Loan">Car Loan</option>
+          <option value="Credit Card Debt">Credit Card Debt</option>
+        </select>
       </div>
+      <div class="modal-grid-row"><label>Loan Amount (RM):</label><input id="newLoanAmount" type="number" class="form-input" placeholder="e.g. 5000" /></div>
+      <div class="modal-grid-row"><label>Annual Interest Rate (%):</label><input id="newLoanRate" type="number" step="0.1" class="form-input" placeholder="e.g. 3.5" /></div>
+      <div class="modal-grid-row"><label>Duration (Months):</label><input id="newLoanMonths" type="number" class="form-input" placeholder="e.g. 36" /></div>
+      <div style="display:flex; justify-content:center; gap:12px; margin-top:22px;">
+        <button class="btn-outline-gray" onclick="document.getElementById('addLoanModal').classList.add('hidden')">Cancel</button>
+        <button class="login-submit-btn" style="width:auto; margin:0; padding:10px 28px; font-size:14px;" onclick="createNewLoan()">OK</button>
+      </div>
+    </div>
+  </div>
 
-      <div id="regForm" class="hidden">
-        <div style="margin-bottom:10px;">
-          <input id="regName" placeholder="Full Name" style="width:100%;" />
-        </div>
-        <div style="margin-bottom:14px;">
-          <input id="regPass" type="password" placeholder="Password (min 4 characters)" style="width:100%;" />
-        </div>
-        <button class="btn btn-primary" onclick="handleRegister()" style="width:100%;">Save & Register Account</button>
-        <p style="font-size:13px; color:var(--text-muted); margin-top:14px; text-align:center;">
-          Already have a User ID? <a href="#" onclick="toggleAuth(false)" style="color:var(--emerald-hover); font-weight:700;">Back to Login</a>
-        </p>
+  <!-- ==================== 2. STUDENT WORKSPACE ==================== -->
+  <div id="studentAppScreen" class="hidden">
+    <div class="top-welcome-bar">
+      <div id="welcomeHeaderText" class="welcome-text">Welcome to MyLoanPal | Logged in as U001 (Student)</div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span id="backendModeTag" style="font-size:12px; font-weight:700; color:#3a634f; background:rgba(255,255,255,0.65); padding:4px 12px; border-radius:14px;">Cloud Sync Active</span>
+        <button class="logout-pill" onclick="logout()">Log out</button>
       </div>
     </div>
 
-    <!-- 2. Student Mint Dashboard -->
-    <div id="studentSection" class="hidden">
-      <!-- Capsule Tabs -->
-      <div class="tab-bar">
-        <button class="tab-pill active" onclick="switchTab('tabOverview', this)">Overview & Mochi</button>
-        <button class="tab-pill" onclick="switchTab('tabTransactions', this)">Transactions</button>
-        <button class="tab-pill" onclick="switchTab('tabLoans', this)">Loans & Savings Pools</button>
-      </div>
+    <div class="nav-tabs-bar">
+      <button class="nav-tab active" onclick="openMainTab('tabTx', this)">Transactions</button>
+      <button class="nav-tab" onclick="openMainTab('tabBudget', this)">Budget &amp; Savings</button>
+      <button class="nav-tab" onclick="openMainTab('tabLoan', this)">Loan</button>
+      <button class="nav-tab" onclick="openMainTab('tabSim', this)">Simulator</button>
+      <button class="nav-tab" onclick="openMainTab('tabPet', this)">My Pet</button>
+      <button class="nav-tab" onclick="openMainTab('tabAdvice', this)">Repayment Advice</button>
+    </div>
 
-      <!-- Summary Stat Cards -->
-      <div class="grid-3">
-        <div class="stat-card">
-          <div class="stat-label">Total Income</div>
-          <div id="stuIncome" class="stat-val">RM 0.00</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Total Expense</div>
-          <div id="stuExpense" class="stat-val" style="color:var(--coral-red);">RM 0.00</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Net Balance</div>
-          <div id="stuBalance" class="stat-val">RM 0.00</div>
-        </div>
-      </div>
-
-      <!-- TAB 1: Overview & Mochi -->
-      <div id="tabOverview">
-        <div class="mint-card">
-          <div class="card-title-row">
-            <h3 class="card-title">Companion Cat: <span id="petName">Mochi</span></h3>
-            <div class="sketch-wave"></div>
-            <span id="petCoinsBadge" class="badge-pill" style="margin-left:auto;">Coins: 100</span>
+    <div class="main-workspace">
+      <!-- TAB 1: TRANSACTIONS -->
+      <div id="tabTx">
+        <div class="panel-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div style="border:1.4px solid var(--border-warm); border-radius:16px; padding:14px 20px;">
+            <h2 class="section-heading">My Transactions</h2>
+            <p class="section-sub">Track your income and expenses easily!</p>
           </div>
+          <button class="btn-sage" style="padding:16px 22px; border-radius:16px;" onclick="refreshStudentData()">Save All</button>
+        </div>
 
-          <div class="pet-layout">
-            <!-- Interactive Korean Mint Glasses Cat Mochi (MintTheme.java SVG) -->
-            <div class="mochi-stage" id="mochiStage" onclick="petMochi(event)" title="Click Mochi to pet!">
-              <svg class="mochi-bob" width="190" height="145" viewBox="0 0 200 150">
-                <!-- Soft Mint Circle Backdrop -->
-                <ellipse cx="100" cy="80" rx="62" ry="56" fill="rgb(220,233,223)" />
-                <!-- Cat Head & Ears -->
-                <path d="M56 70 L60 32 L85 51 Q100 47 115 51 L140 32 L144 70 Q150 113 100 115 Q50 113 56 70 Z"
-                      fill="#ffffff" stroke="rgb(82,96,87)" stroke-width="2.2" stroke-linejoin="round" />
-                <!-- Cheeks -->
-                <ellipse id="cheekL" cx="72" cy="88" rx="7" ry="4" fill="rgba(248,175,170,0.7)" />
-                <ellipse id="cheekR" cx="128" cy="88" rx="7" ry="4" fill="rgba(248,175,170,0.7)" />
-                <!-- Cute Round Glasses -->
-                <circle cx="84" cy="78" r="11" fill="none" stroke="rgb(82,96,87)" stroke-width="1.8" />
-                <circle cx="116" cy="78" r="11" fill="none" stroke="rgb(82,96,87)" stroke-width="1.8" />
-                <line x1="95" y1="78" x2="105" y2="78" stroke="rgb(82,96,87)" stroke-width="1.8" />
-                <!-- Happy Eyes & Cat Mouth -->
-                <g id="mochiHappyFace">
-                  <path d="M78 79 Q84 73 90 79" fill="none" stroke="rgb(82,96,87)" stroke-width="2" stroke-linecap="round" />
-                  <path d="M110 79 Q116 73 122 79" fill="none" stroke="rgb(82,96,87)" stroke-width="2" stroke-linecap="round" />
-                  <path d="M94 87 Q97 92 100 87 Q103 92 106 87" fill="none" stroke="rgb(82,96,87)" stroke-width="1.8" stroke-linecap="round" />
-                </g>
-                <!-- Sad / Hungry Eyes -->
-                <g id="mochiSadFace" class="hidden">
-                  <path d="M79 75 L88 79 L79 83" fill="none" stroke="rgb(82,96,87)" stroke-width="2" stroke-linecap="round" />
-                  <path d="M121 75 L112 79 L121 83" fill="none" stroke="rgb(82,96,87)" stroke-width="2" stroke-linecap="round" />
-                  <path d="M94 92 Q100 86 106 92" fill="none" stroke="rgb(82,96,87)" stroke-width="1.8" stroke-linecap="round" />
-                  <ellipse cx="132" cy="56" rx="3" ry="5" fill="rgb(120,195,240)" />
-                </g>
-                <!-- Whiskers -->
-                <line x1="50" y1="80" x2="63" y2="82" stroke="rgb(82,96,87)" stroke-width="1.6" stroke-linecap="round" />
-                <line x1="52" y1="88" x2="64" y2="87" stroke="rgb(82,96,87)" stroke-width="1.6" stroke-linecap="round" />
-                <line x1="137" y1="82" x2="150" y2="80" stroke="rgb(82,96,87)" stroke-width="1.6" stroke-linecap="round" />
-                <line x1="136" y1="87" x2="148" y2="88" stroke="rgb(82,96,87)" stroke-width="1.6" stroke-linecap="round" />
-              </svg>
+        <div class="panel-box">
+          <h3 style="margin:0 0 14px; font-size:16px;">+ New Transaction</h3>
+          <div class="grid-5">
+            <div>
+              <label style="font-size:12px; font-weight:700;">Type</label>
+              <select id="txType" class="form-select" onchange="renderCategoryDropdown()">
+                <option value="EXPENSE">EXPENSE</option>
+                <option value="INCOME">INCOME</option>
+              </select>
             </div>
-
-            <div style="flex:1; min-width:250px;">
-              <div style="font-size:13px; font-weight:700; color:var(--text-ink);">Hunger & Energy</div>
-              <div class="candy-bar-wrap">
-                <div id="hungerFill" class="candy-bar-fill" style="width:80%;"></div>
-                <div id="hungerText" class="candy-bar-text">Hunger: 80 / 100</div>
-              </div>
-
-              <div style="font-size:13px; font-weight:700; color:var(--text-ink);">Happiness Mood</div>
-              <div class="candy-bar-wrap">
-                <div id="happyFill" class="candy-bar-fill" style="width:90%;"></div>
-                <div id="happyText" class="candy-bar-text">Happiness: 90 / 100</div>
-              </div>
-
-              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
-                <button class="btn btn-primary" onclick="feedPet()">Feed Mochi (-20 Coins)</button>
-                <button class="btn btn-primary" onclick="askAI()">Ask Mochi AI Advice</button>
-              </div>
-            </div>
+            <div><label style="font-size:12px; font-weight:700;">Date (yyyy-MM-dd)</label><input id="txDate" type="date" class="form-input" /></div>
+            <div><label style="font-size:12px; font-weight:700;">Category</label><select id="txCategory" class="form-select"></select></div>
+            <div><label style="font-size:12px; font-weight:700;">Amount (RM)</label><input id="txAmount" type="number" step="0.01" class="form-input" placeholder="0.00" /></div>
+            <div><label style="font-size:12px; font-weight:700;">Note</label><input id="txNote" class="form-input" placeholder="Optional note" /></div>
           </div>
+          <div style="text-align:right; margin-top:14px;">
+            <button class="btn-sage" onclick="addTransaction()">+ Add Transaction</button>
+          </div>
+        </div>
 
-          <div id="aiReplyBox" class="ai-bubble hidden"></div>
+        <div class="panel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+            <h3 style="margin:0; font-size:16px;">My Transactions</h3>
+            <input id="txSearch" class="form-input" style="max-width:260px;" placeholder="Search by category or note..." oninput="renderTxTable()" />
+          </div>
+          <table>
+            <thead><tr><th>#</th><th>Type</th><th>Date</th><th>Category</th><th>Amount (RM)</th><th>Note</th></tr></thead>
+            <tbody id="txTableBody"></tbody>
+          </table>
+          <div style="text-align:right; margin-top:14px;">
+            <button class="btn-outline-red" onclick="deleteSelectedTx()">Delete Selected</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel-box" style="margin:0;">
+            <h3 style="margin:0 0 8px; font-size:16px;">Mochi's Message</h3>
+            <p id="mochiTxMsg" style="margin:0; font-size:13.5px;">Mochi is ready to help you!</p>
+          </div>
+          <div class="panel-box" style="margin:0;">
+            <h3 style="margin:0 0 10px; font-size:16px;">This Month</h3>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:13.5px;"><span>Income</span><strong id="monthIncVal" style="color:var(--income-green);">RM 0.00</strong></div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:13.5px;"><span>Expense</span><strong id="monthExpVal" style="color:var(--coral-red);">RM 0.00</strong></div>
+            <div style="display:flex; justify-content:space-between; font-size:13.5px;"><span>Balance</span><strong id="monthBalVal">RM 0.00</strong></div>
+          </div>
         </div>
       </div>
 
-      <!-- TAB 2: Transactions -->
-      <div id="tabTransactions" class="hidden">
-        <div class="mint-card">
-          <div class="card-title-row">
-            <h3 class="card-title">Add New Record</h3>
-            <div class="sketch-wave"></div>
+      <!-- TAB 2: BUDGET & SAVINGS -->
+      <div id="tabBudget" class="hidden">
+        <div class="panel-box" style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="border:1.4px solid var(--border-warm); border-radius:16px; padding:12px 18px;">
+            <h2 class="section-heading">Budget &amp; Savings &#9825;</h2>
+            <p class="section-sub">Plan gently, save happily.</p>
           </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <select id="txType" onchange="renderCategoryOptions()">
+          <button class="btn-sage" onclick="refreshStudentData()">Save Changes</button>
+        </div>
+
+        <div class="panel-box">
+          <h3 style="margin:0 0 14px; font-size:16px;">Monthly Overview</h3>
+          <div class="grid-2">
+            <div class="mini-stat-box"><div class="mini-stat-label">Total Budget</div><div id="ovTotalBudget" class="mini-stat-value">RM 580.00</div></div>
+            <div class="mini-stat-box"><div class="mini-stat-label">Total Spent</div><div id="ovTotalSpent" class="mini-stat-value" style="color:var(--coral-red);">RM 0.00</div></div>
+            <div class="mini-stat-box"><div class="mini-stat-label">Remaining Budget</div><div id="ovRemainBudget" class="mini-stat-value" style="color:var(--text-ink);">RM 580.00</div></div>
+            <div class="mini-stat-box"><div class="mini-stat-label">Budget Used</div><div id="ovBudgetPct" class="mini-stat-value">0%</div></div>
+          </div>
+          <div class="progress-track" style="margin-top:14px;"><div id="ovBudgetBar" class="progress-fill" style="width:0%;"></div></div>
+        </div>
+
+        <div class="panel-box">
+          <h3 style="margin:0 0 14px; font-size:16px;">Budget Categories</h3>
+          <div id="budgetCatList"></div>
+        </div>
+
+        <div class="panel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0; font-size:16px;">My Savings Goals &#9825;</h3>
+            <button class="btn-sage" onclick="addSavingsGoalPrompt()">+ Add Goal</button>
+          </div>
+          <div id="savingsGoalsList"></div>
+        </div>
+
+        <div class="panel-box">
+          <h3 style="margin:0 0 12px; font-size:16px;">Deposit / Withdraw</h3>
+          <div class="grid-2">
+            <div><label style="font-size:12px; font-weight:700;">Savings Goal</label><select id="poolSelect" class="form-select"></select></div>
+            <div><label style="font-size:12px; font-weight:700;">Amount (RM)</label><input id="poolAmount" type="number" step="0.01" class="form-input" placeholder="0.00" /></div>
+          </div>
+          <div style="text-align:right; margin-top:14px; display:flex; justify-content:flex-end; gap:10px;">
+            <button class="btn-sage" onclick="updateSavingsPool(true)">Deposit</button>
+            <button class="btn-outline-red" onclick="updateSavingsPool(false)">Withdraw</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: LOAN -->
+      <div id="tabLoan" class="hidden">
+        <div style="margin-bottom:14px;">
+          <h2 class="section-heading">My Loans &#9825;</h2>
+          <p class="section-sub">Manage your loans and repayments</p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="panel-box" style="margin:0;"><div class="mini-stat-label">Total Loans</div><div id="loanTotalCount" class="mini-stat-value" style="color:var(--text-ink);">0</div></div>
+          <div class="panel-box" style="margin:0;"><div class="mini-stat-label">Monthly</div><div id="loanMonthlyTotal" class="mini-stat-value" style="color:var(--text-ink);">RM 0.00</div></div>
+          <div class="panel-box" style="margin:0;"><div class="mini-stat-label">Outstanding</div><div id="loanOutstandingTotal" class="mini-stat-value" style="color:var(--text-ink);">RM 0.00</div></div>
+        </div>
+
+        <div class="panel-box">
+          <h3 style="margin:0 0 14px; font-size:16px;">Loan Details</h3>
+          <div id="loanCardsList"></div>
+        </div>
+
+        <div class="panel-box">
+          <h3 style="margin:0 0 14px; font-size:16px;">Quick Actions</h3>
+          <div class="grid-3">
+            <div class="quick-action-tile" onclick="document.getElementById('addLoanModal').classList.remove('hidden')">+ Add Loan</div>
+            <div class="quick-action-tile" onclick="makeLoanPaymentPrompt()">Make Payment</div>
+            <div class="quick-action-tile" onclick="openMainTab('tabSim', document.querySelectorAll('.nav-tab')[3])">Calculator</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: REPAYMENT SIMULATOR (Matches Screenshots 18 & 19) -->
+      <div id="tabSim" class="hidden">
+        <div style="margin-bottom:14px;">
+          <h2 class="section-heading">Repayment Simulator</h2>
+          <p class="section-sub">Plan and review your monthly loan repayments</p>
+        </div>
+
+        <div class="panel-box">
+          <h3 style="margin:0 0 14px; font-size:16px;">Loan Selection</h3>
+          <div style="margin-bottom:14px;">
+            <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:6px;">SELECT YOUR LOAN</label>
+            <select id="simLoanSelect" class="form-select"></select>
+          </div>
+          <div style="margin-bottom:14px;">
+            <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:6px;">SIMULATION PERIOD</label>
+            <div class="stepper-bar">
+              <button class="stepper-btn" onclick="changeSimMonths(-6)">-</button>
+              <strong id="simMonthsLabel" style="font-size:14px;">12 Months</strong>
+              <button class="stepper-btn" onclick="changeSimMonths(6)">+</button>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid #eef5ef;">
+            <label style="font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input id="simUseBalance" type="checkbox" checked style="accent-color:#467867; width:16px; height:16px;" />
+              Use current outstanding balance
+            </label>
+            <button class="btn-sage" onclick="runAmortizationSim()">Simulate</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="panel-box" style="margin:0;"><div class="mini-stat-label">TOTAL PAYMENT</div><div id="simTotalPay" class="mini-stat-value" style="color:var(--text-ink); font-size:24px;">RM 0.00</div></div>
+          <div class="panel-box" style="margin:0;"><div class="mini-stat-label">TOTAL INTEREST</div><div id="simTotalInt" class="mini-stat-value" style="color:var(--text-ink); font-size:24px;">RM 0.00</div></div>
+        </div>
+
+        <div class="panel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:16px;">Monthly Repayment Details</h3>
+            <span id="simSubtitle" style="font-size:12px; color:var(--text-muted);">Select a loan and click Simulate</span>
+          </div>
+          <table>
+            <thead><tr><th>Month</th><th>Payment (RM)</th><th>Interest (RM)</th><th>Principal (RM)</th><th>Balance (RM)</th></tr></thead>
+            <tbody id="simScheduleBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 5: MY PET (Matches Screenshots 20, 21, 22) -->
+      <div id="tabPet" class="hidden">
+        <!-- Pet Room Card -->
+        <div class="panel-box" style="text-align:center;">
+          <div style="font-size:11.5px; font-weight:800; letter-spacing:1px; color:var(--text-muted); margin-bottom:10px;">&#9825; MY LITTLE PET ROOM &#9825;</div>
+          <div style="display:inline-block; border:1.4px solid var(--border-warm); border-radius:20px; padding:16px 32px; background:#fcfdfc;">
+            <img id="mochiImg" src="images/Mochi.png" alt="Mochi" style="width:140px; height:140px; object-fit:contain;" onerror="this.style.display='none'; document.getElementById('mochiCatSvg').classList.remove('hidden');" />
+            <!-- Cute Ginger/Cream Cat SVG Fallback matching Screenshot 20 -->
+            <svg id="mochiCatSvg" class="hidden" width="135" height="135" viewBox="0 0 160 160">
+              <path d="M45 65 L40 25 L70 48 Q80 44 90 48 L120 25 L115 65 Q128 100 80 105 Q32 100 45 65 Z" fill="#fbd2a4" stroke="#6d4c3d" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M52 102 Q42 135 58 142 L102 142 Q118 135 108 102 Z" fill="#fde3c4" stroke="#6d4c3d" stroke-width="2.5"/>
+              <ellipse cx="62" cy="82" rx="6" ry="3.5" fill="#f29b9b"/>
+              <ellipse cx="98" cy="82" rx="6" ry="3.5" fill="#f29b9b"/>
+              <circle cx="65" cy="70" r="4.5" fill="#3d2b24"/>
+              <circle cx="95" cy="70" r="4.5" fill="#3d2b24"/>
+              <path d="M74 78 Q77 83 80 78 Q83 83 86 78" fill="none" stroke="#6d4c3d" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 style="margin:12px 0 4px; font-size:20px;"><span id="petNameDisplay">Mochi</span> &middot; CAT</h2>
+          <p style="margin:0 0 14px; font-size:12.5px; color:var(--text-muted);">A little care will make Mochi feel better</p>
+          <div id="petBubbleQuote" style="border:1.3px solid var(--border-warm); border-radius:14px; padding:12px; background:#fafcfa; font-size:13px;">&#9825; I'm here with you!</div>
+        </div>
+
+        <!-- Mochi's Well-Being -->
+        <div class="panel-box">
+          <h3 style="text-align:center; font-size:13px; letter-spacing:0.8px; margin:0 0 14px;">MOCHI'S WELL-BEING</h3>
+          <div style="border:1.3px solid var(--border-warm); border-radius:14px; padding:12px 16px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700;"><span>Health</span><span id="petHealthText" style="color:#3a7d68;">60 / 100</span></div>
+            <div class="progress-track"><div id="petHealthBar" class="progress-fill" style="width:60%; background:#e6b86a;"></div></div>
+          </div>
+          <div style="border:1.3px solid var(--border-warm); border-radius:14px; padding:12px 16px; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700;"><span>Hunger</span><span id="petHungerText" style="color:#c98a3e;">96 / 100</span></div>
+            <div class="progress-track"><div id="petHungerBar" class="progress-fill" style="width:96%; background:#e6b86a;"></div></div>
+          </div>
+
+          <div class="grid-3">
+            <div class="pet-badge-box" style="background:#f3f8f4;"><div class="mini-stat-label">MOOD</div><div id="petMoodVal" style="font-size:15px; font-weight:800; color:#b37a36; margin-top:4px;">OKAY</div></div>
+            <div class="pet-badge-box" style="background:#fdf8ee;"><div class="mini-stat-label">LOGGING STREAK</div><div style="font-size:15px; font-weight:800; margin-top:4px;">1 day(s)</div></div>
+            <div class="pet-badge-box" style="background:#fdf8ee;"><div class="mini-stat-label">MOCHI COINS</div><div id="petCoinsVal" style="font-size:15px; font-weight:800; color:#b37a36; margin-top:4px;">100</div></div>
+          </div>
+        </div>
+
+        <!-- Mochi's Rewards -->
+        <div class="panel-box">
+          <h3 style="margin:0 0 4px; font-size:15px;">MOCHI'S REWARDS &#9825;</h3>
+          <p id="petRewardsBal" style="margin:0 0 14px; font-size:12.5px; color:#b37a36; font-weight:700;">Your balance: 100 Coins</p>
+          <div style="background:#f2f8f3; border:1.3px solid var(--border-warm); border-radius:14px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong style="font-size:14px;">Daily Check-in</strong>
+              <div style="font-size:12px; color:#3a7d68;">+10 Coins &middot; Once per day</div>
+            </div>
+            <button id="checkInBtn" class="btn-outline-gray" onclick="dailyCheckIn()">Check In +10 Coins</button>
+          </div>
+        </div>
+
+        <!-- Mochi's Coin Shop -->
+        <div class="panel-box">
+          <h3 style="margin:0 0 4px; font-size:15px;">MOCHI'S COIN SHOP &#9825;</h3>
+          <p style="margin:0 0 14px; font-size:12.5px; color:var(--text-muted);">Exchange your Coins for food!</p>
+          <div style="background:#f2f8f3; border:1.3px solid var(--border-warm); border-radius:14px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong style="font-size:14px;">Mochi's Feed</strong>
+              <div style="font-size:12px; color:#3a7d68; font-weight:700;">Feed Inventory: <span id="feedInvCount">1</span></div>
+              <div style="font-size:11.5px; color:var(--text-muted);">Price: 5 Coins / 1 Feed</div>
+            </div>
+            <button class="btn-outline-gray" onclick="buyPetFeed()">Buy 1 Feed &middot; 5 Coins</button>
+          </div>
+        </div>
+
+        <!-- Chat & Actions -->
+        <div class="panel-box">
+          <h3 style="margin:0 0 4px; font-size:14px;">A LITTLE CHAT WITH MOCHI</h3>
+          <p style="margin:0 0 12px; font-size:12px; color:var(--text-muted);">Talk, play or feed to brighten the day</p>
+          <p id="mochiChatReply" style="font-size:13.5px; margin:0 0 16px;">Mochi: Hi! I'm happy you're here. Let's make today a good day! &#9825;</p>
+          <div class="grid-3">
+            <button class="btn-sage" onclick="talkToMochi()">Talk to Mochi</button>
+            <button class="btn-sage" onclick="playWithMochi()">Play with Mochi</button>
+            <button class="btn-outline-gray" onclick="feedMochiFromInv()">Feed Mochi</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: REPAYMENT ADVICE (Matches Screenshots 23 & 24) -->
+      <div id="tabAdvice" class="hidden">
+        <div class="panel-box">
+          <h2 class="section-heading">Repayment Advice</h2>
+          <p class="section-sub">Personalized loan payoff strategy based on your monthly cash flow</p>
+        </div>
+
+        <div class="panel-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <strong style="font-size:14px;">Sync with Monthly Transactions</strong>
+            <div style="font-size:12px; color:var(--text-muted);">Enter a month (yyyy-MM) to auto-fill income, spending &amp; surplus</div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input id="advMonthInput" class="form-input" style="width:120px; text-align:center;" value="2026-12" />
+            <button class="btn-sage" onclick="fillAdviceFromTx()">Fill from Transactions</button>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <strong style="font-size:13px;">YOUR FIGURES</strong>
+            <span style="font-size:12px; color:var(--text-muted);">Adjust any number below before generating advice</span>
+          </div>
+          <div class="grid-2">
+            <div class="mini-stat-box"><label class="mini-stat-label">Monthly Income (RM)</label><input id="advInc" type="number" class="form-input" style="margin-top:6px;" value="1200.00" /></div>
+            <div class="mini-stat-box"><label class="mini-stat-label">Loan Balance (RM)</label><input id="advBal" type="number" class="form-input" style="margin-top:6px;" value="18450.00" /></div>
+            <div class="mini-stat-box"><label class="mini-stat-label">Average Monthly Spending (RM)</label><input id="advExp" type="number" class="form-input" style="margin-top:6px;" value="800.00" /></div>
+            <div class="mini-stat-box"><label class="mini-stat-label">Annual Interest Rate (%)</label><input id="advRate" type="number" step="0.1" class="form-input" style="margin-top:6px;" value="1.0" /></div>
+            <div class="mini-stat-box"><label class="mini-stat-label">Monthly Surplus (RM)</label><input id="advSurplus" type="number" class="form-input" style="margin-top:6px;" value="400.00" /></div>
+            <div class="mini-stat-box"><label class="mini-stat-label">Minimum Monthly Payment (RM)</label><input id="advMinPay" type="number" class="form-input" style="margin-top:6px;" value="180.00" /></div>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <strong style="font-size:13px;">MOCHI'S REPAYMENT ADVICE &#9825;</strong>
+            <span style="font-size:12px; color:var(--text-muted);">Powered by Mochi Financial Coach</span>
+          </div>
+          <div id="aiAdviceOutput" style="min-height:90px; font-size:13.5px; line-height:1.65; white-space:pre-wrap;">Click "Get Repayment Advice" below to calculate monthly interest and see a realistic repayment plan tailored to your budget! &#9825;</div>
+        </div>
+
+        <div style="text-align:center;">
+          <button class="btn-sage" style="padding:12px 32px; font-size:14px;" onclick="generateRepaymentAdvice()">Get Repayment Advice</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. ADMIN WORKSPACE (Matches Screenshot 25) ==================== -->
+  <div id="adminAppScreen" class="hidden">
+    <div class="top-welcome-bar">
+      <div id="adminHeaderText" class="welcome-text">Welcome to MyLoanPal | Logged in as A001 (Admin)</div>
+      <button class="logout-pill" onclick="logout()">Log out</button>
+    </div>
+    <div class="nav-tabs-bar"><button class="nav-tab active">Admin</button></div>
+
+    <div class="main-workspace">
+      <div class="panel-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+        <div>
+          <h2 class="section-heading">Administrator Dashboard</h2>
+          <p class="section-sub">Manage system categories and monitor all student accounts</p>
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <div class="mini-stat-box" style="text-align:center; min-width:120px;"><div id="admStuTotal" class="mini-stat-value">0</div><div class="mini-stat-label">Registered Students</div></div>
+          <div class="mini-stat-box" style="text-align:center; min-width:120px;"><div id="admTxTotal" class="mini-stat-value">0</div><div class="mini-stat-label">Total Transactions</div></div>
+          <div class="mini-stat-box" style="text-align:center; min-width:120px;"><div id="admCatTotal" class="mini-stat-value">0</div><div class="mini-stat-label">Active Categories</div></div>
+        </div>
+      </div>
+
+      <!-- Category Management -->
+      <div class="panel-box">
+        <div class="grid-2" style="grid-template-columns: 280px 1fr;">
+          <div>
+            <h3 style="margin:0 0 4px; font-size:16px;">Category Management</h3>
+            <p style="margin:0 0 14px; font-size:12px; color:var(--text-muted);">Add or remove budget &amp; transaction categories:</p>
+            <label style="font-size:12px; font-weight:700;">Category Name</label>
+            <input id="admNewCatName" class="form-input" style="margin:6px 0 12px;" placeholder="e.g. Study & Books" />
+            <label style="font-size:12px; font-weight:700;">Category Type</label>
+            <select id="admNewCatType" class="form-select" style="margin:6px 0 16px;">
               <option value="EXPENSE">EXPENSE</option>
               <option value="INCOME">INCOME</option>
             </select>
-            <select id="txCat"></select>
-            <input id="txAmount" type="number" step="0.01" placeholder="Amount (RM)" style="width:150px;" />
-            <input id="txNote" placeholder="Note (optional)" style="flex:1; min-width:180px;" />
-            <button class="btn btn-primary" onclick="addTransaction()">Save Record</button>
+            <div style="display:flex; gap:10px;">
+              <button class="btn-sage" onclick="admAddCategory()">Add Category</button>
+              <button class="btn-outline-red" onclick="admDeleteCategory()">Delete Selected</button>
+            </div>
+          </div>
+          <div>
+            <table>
+              <thead><tr><th>Type</th><th>Category Name</th></tr></thead>
+              <tbody id="admCatBody"></tbody>
+            </table>
           </div>
         </div>
+      </div>
 
-        <div class="mint-card">
-          <div class="card-title-row">
-            <h3 class="card-title">Transaction History</h3>
-            <div class="sketch-wave"></div>
+      <!-- All Students Overview -->
+      <div class="panel-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="margin:0; font-size:16px;">All Students Overview</h3>
+            <p style="margin:2px 0 0; font-size:12px; color:var(--text-muted);">Click a student row or click 'Inspect Student' to view detailed records</p>
           </div>
-          <table>
-            <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead>
-            <tbody id="stuTxTable"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- TAB 3: Loans & Savings Pools -->
-      <div id="tabLoans" class="hidden">
-        <div class="mint-card">
-          <div class="card-title-row">
-            <h3 class="card-title">My Loans & Savings Pools</h3>
-            <div class="sketch-wave"></div>
+          <div style="display:flex; gap:10px;">
+            <input id="admStuSearch" class="form-input" style="width:200px;" placeholder="Search ID / Name..." oninput="renderAdminStudents()" />
+            <button class="btn-outline-gray" onclick="inspectSelectedStudent()">Inspect Student</button>
           </div>
-          <table>
-            <thead><tr><th>ID</th><th>Type / Goal</th><th>Principal / Target</th><th>Balance / Saved</th><th>Details</th></tr></thead>
-            <tbody id="stuLoanPoolTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. Admin Dashboard -->
-    <div id="adminSection" class="hidden">
-      <div class="mint-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div>
-          <h2 class="card-title" style="font-size:18px;">Admin Live Overview</h2>
-          <span style="font-size:13px; color:var(--text-muted);">Synced across Java Swing & Web Frontends</span>
-        </div>
-        <button class="btn btn-primary" onclick="loadAdminDashboard()">Refresh Data</button>
-      </div>
-
-      <div class="grid-3">
-        <div class="stat-card"><div class="stat-label">Registered Students</div><div id="admStuCount" class="stat-val">0</div></div>
-        <div class="stat-card"><div class="stat-label">Total Transactions</div><div id="admTxCount" class="stat-val">0</div></div>
-        <div class="stat-card"><div class="stat-label">Active Loans</div><div id="admLoanCount" class="stat-val">0</div></div>
-      </div>
-
-      <div class="mint-card">
-        <div class="card-title-row">
-          <h3 class="card-title">Global Categories</h3>
-          <div class="sketch-wave"></div>
-        </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-          <select id="newCatType">
-            <option value="EXPENSE">EXPENSE</option>
-            <option value="INCOME">INCOME</option>
-          </select>
-          <input id="newCatName" placeholder="New Category Name" />
-          <button class="btn btn-primary" onclick="addGlobalCategory()">Add Category</button>
         </div>
         <table>
-          <thead><tr><th>Type</th><th>Category Name</th><th>Action</th></tr></thead>
-          <tbody id="admCatTable"></tbody>
-        </table>
-      </div>
-
-      <div class="mint-card">
-        <div class="card-title-row">
-          <h3 class="card-title">All Students Overview</h3>
-          <div class="sketch-wave"></div>
-        </div>
-        <table>
-          <thead><tr><th>User ID</th><th>Name</th><th>Income</th><th>Expense</th><th>Net Balance</th><th>Loan Balance</th><th>Pet Coins</th></tr></thead>
-          <tbody id="admStuTable"></tbody>
+          <thead><tr><th>User ID</th><th>Student Name</th><th>Total Income (RM)</th><th>Total Expense (RM)</th><th>Net Balance (RM)</th><th>Pet Status</th></tr></thead>
+          <tbody id="admStuBody"></tbody>
         </table>
       </div>
     </div>
@@ -606,289 +657,555 @@
 <script>
   const SUPABASE_URL = 'https://bttfxvtrfphtnhgtuaqq.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_evpugQG1SJ1c2MMH2mAA5A_QdDo3nRa';
-  const JAVA_BACKEND_URL = 'http://localhost:8080';
-
+  const JAVA_API = 'http://localhost:8080';
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
   let currentUser = null;
+  let userTxs = [];
+  let userLoans = [];
+  let userPools = [];
   let allCategories = [];
-  let javaBackendOnline = false;
+  let selectedTxId = null;
+  let simMonths = 12;
+  let feedInventory = 1;
+  let checkedInToday = false;
+  let javaConnected = false;
+
+  // Admin state
+  let admUsers = [];
+  let admTxs = [];
+  let admPets = [];
+  let selectedCatId = null;
+  let selectedStuId = null;
+
+  document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
 
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
-
   function isIncomeType(t) {
-    const val = String(t || '').trim().toUpperCase();
-    return val === 'INCOME' || val === 'I';
+    const v = String(t || '').trim().toUpperCase();
+    return v === 'INCOME' || v === 'I';
   }
 
-  // Detect 100% Pure Java Backend (localhost:8080)
-  async function checkJavaBackend() {
-    const badge = document.getElementById('backendBadge');
+  async function detectJavaBackend() {
     try {
-      const ctrl = new AbortController();
-      const id = setTimeout(() => ctrl.abort(), 1200);
-      const res = await fetch(JAVA_BACKEND_URL + '/api/status', { signal: ctrl.signal });
-      clearTimeout(id);
-      if (res.ok) {
-        javaBackendOnline = true;
-        badge.innerText = '100% Java Backend: Connected';
-        badge.classList.add('java-live');
+      const c = new AbortController();
+      const tid = setTimeout(() => c.abort(), 1200);
+      const r = await fetch(JAVA_API + '/api/status', { signal: c.signal });
+      clearTimeout(tid);
+      if (r.ok) {
+        javaConnected = true;
+        document.getElementById('syncStatusHint').innerText = 'Connected to 100% Pure Java Backend + Supabase Cloud';
+        document.getElementById('backendModeTag').innerText = '100% Java Backend + Cloud';
         return;
       }
     } catch (e) {}
-    javaBackendOnline = false;
-    badge.innerText = 'Cloud Mode: Supabase Sync';
+    document.getElementById('syncStatusHint').innerText = 'Connected to Supabase Cloud Sync';
   }
-  checkJavaBackend();
+  detectJavaBackend();
 
-  function toggleAuth(isReg) {
-    document.getElementById('loginForm').classList.toggle('hidden', isReg);
-    document.getElementById('regForm').classList.toggle('hidden', !isReg);
-    document.getElementById('authTitle').innerText = isReg ? 'Create Student Account' : 'Welcome to MyLoanPal';
+  function togglePassVisibility() {
+    const p = document.getElementById('loginPass');
+    p.type = p.type === 'password' ? 'text' : 'password';
   }
 
-  function switchTab(tabId, btnEl) {
-    ['tabOverview', 'tabTransactions', 'tabLoans'].forEach(id => {
-      document.getElementById(id).classList.add('hidden');
-    });
+  function openMainTab(tabId, btn) {
+    ['tabTx', 'tabBudget', 'tabLoan', 'tabSim', 'tabPet', 'tabAdvice'].forEach(id => document.getElementById(id).classList.add('hidden'));
     document.getElementById(tabId).classList.remove('hidden');
-    document.querySelectorAll('.tab-pill').forEach(b => b.classList.remove('active'));
-    if (btnEl) btnEl.classList.add('active');
-  }
-
-  function petMochi(e) {
-    const stage = document.getElementById('mochiStage');
-    const rect = stage.getBoundingClientRect();
-    for (let i = 0; i < 4; i++) {
-      const heart = document.createElement('span');
-      heart.className = 'heart-pop';
-      heart.innerText = '♥';
-      heart.style.left = (e.clientX - rect.left + (Math.random() - 0.5) * 40) + 'px';
-      heart.style.top = (e.clientY - rect.top - 10) + 'px';
-      stage.appendChild(heart);
-      setTimeout(() => heart.remove(), 900);
-    }
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
   }
 
   async function handleRegister() {
     const name = document.getElementById('regName').value.trim();
-    const password = document.getElementById('regPass').value;
-    if (!name || password.length < 4) return alert('Please enter your name and a password (at least 4 characters).');
+    const pass = document.getElementById('regPass').value;
+    const conf = document.getElementById('regPassConfirm').value;
+    if (!name || pass.length < 4) return alert('Please enter your name and a password (min 4 chars).');
+    if (pass !== conf) return alert('Passwords do not match.');
 
     const { data: existing } = await db.from('users').select('user_id');
-    const stuCount = (existing || []).filter(u => u.user_id.startsWith('U')).length;
-    const newId = 'U' + String(stuCount + 1).padStart(3, '0');
+    let maxNum = 0;
+    (existing || []).forEach(u => {
+      const id = String(u.user_id || '').toUpperCase();
+      if (id.startsWith('U')) {
+        const n = parseInt(id.substring(1), 10);
+        if (!isNaN(n) && n > maxNum) maxNum = n;
+      }
+    });
+    const newId = 'U' + String(maxNum + 1).padStart(3, '0');
 
-    const { error } = await db.from('users').insert([{ user_id: newId, name, password, role: 'STUDENT' }]);
-    if (error) return alert('Registration failed: ' + error.message);
+    const { error } = await db.from('users').insert([{ user_id: newId, name, password: pass, role: 'STUDENT' }]);
+    if (error) return alert('Error: ' + error.message);
 
     await db.from('pets').insert([{ user_id: newId, pet_name: 'Mochi', hunger: 80, happiness: 90, coins: 100 }]);
     alert(`Account created! Your User ID is: ${newId}`);
-    toggleAuth(false);
+    document.getElementById('createModal').classList.add('hidden');
     document.getElementById('loginId').value = newId;
   }
 
   async function handleLogin() {
-    const userId = document.getElementById('loginId').value.trim().toUpperCase();
-    const password = document.getElementById('loginPass').value.trim();
-    const { data, error } = await db.from('users').select('*').eq('user_id', userId).eq('password', password);
+    const uid = document.getElementById('loginId').value.trim().toUpperCase();
+    const pass = document.getElementById('loginPass').value.trim();
+    const { data, error } = await db.from('users').select('*').eq('user_id', uid).eq('password', pass);
     if (error || !data || !data.length) return alert('Invalid User ID or Password.');
 
     currentUser = data[0];
-    document.getElementById('authSection').classList.add('hidden');
-    document.getElementById('userBadge').classList.remove('hidden');
-    document.getElementById('logoutBtn').classList.remove('hidden');
-    document.getElementById('userBadge').innerText = `Logged in as ${currentUser.name} (${currentUser.user_id})`;
+    document.getElementById('loginScreen').classList.add('hidden');
 
     if (currentUser.role === 'ADMIN') {
-      document.getElementById('adminSection').classList.remove('hidden');
-      loadAdminDashboard();
+      document.getElementById('adminAppScreen').classList.remove('hidden');
+      document.getElementById('adminHeaderText').innerText = `Welcome to MyLoanPal | Logged in as ${currentUser.user_id} (Admin)`;
+      await refreshAdminData();
     } else {
-      document.getElementById('studentSection').classList.remove('hidden');
-      loadStudentDashboard();
+      document.getElementById('studentAppScreen').classList.remove('hidden');
+      document.getElementById('welcomeHeaderText').innerText = `Welcome to MyLoanPal | Logged in as ${currentUser.user_id} (Student)`;
+      await refreshStudentData();
     }
   }
 
   function logout() { location.reload(); }
 
-  async function loadStudentDashboard() {
+  /* ==================== STUDENT LOGIC ==================== */
+  async function refreshStudentData() {
     const { data: cats } = await db.from('categories').select('*');
-    allCategories = cats || [];
-    renderCategoryOptions();
+    allCategories = (cats && cats.length) ? cats : [
+      { type: 'EXPENSE', name: 'Food' }, { type: 'EXPENSE', name: 'Transport' },
+      { type: 'EXPENSE', name: 'Education' }, { type: 'EXPENSE', name: 'Shopping' },
+      { type: 'EXPENSE', name: 'Entertainment' }, { type: 'INCOME', name: 'Allowance' }, { type: 'INCOME', name: 'Gift' }
+    ];
+    renderCategoryDropdown();
 
-    // Try 100% Java Backend first if running locally, otherwise Supabase Cloud
-    let txs = [];
-    if (javaBackendOnline) {
-      try {
-        const res = await fetch(JAVA_BACKEND_URL + '/api/transactions');
-        if (res.ok) {
-          const allJavaTxs = await res.json();
-          txs = allJavaTxs.filter(t => String(t.user_id || '').toUpperCase() === currentUser.user_id).reverse();
-        }
-      } catch (e) {}
-    }
-    if (!txs.length) {
-      const { data } = await db.from('transactions').select('*').eq('user_id', currentUser.user_id).order('tx_id', { ascending: false });
-      txs = data || [];
-    }
-
-    let inc = 0, exp = 0;
-    const tbody = document.getElementById('stuTxTable');
-    tbody.innerHTML = '';
-    txs.forEach(t => {
-      const isInc = isIncomeType(t.type);
-      if (isInc) inc += Number(t.amount);
-      else exp += Number(t.amount);
-      tbody.innerHTML += `<tr><td>${esc(t.date)}</td><td>${isInc ? 'INCOME' : 'EXPENSE'}</td><td>${esc(t.category)}</td><td>RM ${Number(t.amount).toFixed(2)}</td><td>${esc(t.note)}</td></tr>`;
-    });
-    document.getElementById('stuIncome').innerText = `RM ${inc.toFixed(2)}`;
-    document.getElementById('stuExpense').innerText = `RM ${exp.toFixed(2)}`;
-    document.getElementById('stuBalance').innerText = `RM ${(inc - exp).toFixed(2)}`;
+    const { data: txs } = await db.from('transactions').select('*').eq('user_id', currentUser.user_id).order('tx_id', { ascending: false });
+    userTxs = txs || [];
+    renderTxTable();
 
     const { data: loans } = await db.from('loans').select('*').eq('user_id', currentUser.user_id);
+    userLoans = loans || [];
     const { data: pools } = await db.from('savings_pools').select('*').eq('user_id', currentUser.user_id);
-    const lpBody = document.getElementById('stuLoanPoolTable');
-    lpBody.innerHTML = [
-      ...(loans || []).map(l => `<tr><td>${esc(l.loan_id)}</td><td>Loan: ${esc(l.loan_type)}</td><td>RM ${Number(l.principal).toFixed(2)}</td><td>Balance: RM ${Number(l.balance).toFixed(2)}</td><td>${l.rate}% / ${l.months}m</td></tr>`),
-      ...(pools || []).map(p => `<tr><td>${esc(p.pool_id)}</td><td>Goal: ${esc(p.goal_name)}</td><td>Target: RM ${Number(p.target_amount).toFixed(2)}</td><td>Saved: RM ${Number(p.current_amount).toFixed(2)}</td><td>Savings Pool</td></tr>`)
-    ].join('');
+    userPools = pools || [];
+    renderBudgetsAndPools();
+    renderLoans();
+    populateSimLoanDropdown();
+    fillAdviceFromTx();
 
     const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
     if (pet) {
-      document.getElementById('petName').innerText = pet.pet_name;
-      document.getElementById('petCoinsBadge').innerText = `Coins: ${pet.coins}`;
-      updateCandyBar('hungerFill', 'hungerText', 'Hunger', pet.hunger);
-      updateCandyBar('happyFill', 'happyText', 'Happiness', pet.happiness);
-
-      const isSad = pet.hunger < 45 || pet.happiness < 45;
-      document.getElementById('mochiHappyFace').classList.toggle('hidden', isSad);
-      document.getElementById('mochiSadFace').classList.toggle('hidden', !isSad);
+      document.getElementById('petNameDisplay').innerText = pet.pet_name;
+      document.getElementById('petHealthText').innerText = `${pet.happiness} / 100`;
+      document.getElementById('petHealthBar').style.width = `${pet.happiness}%`;
+      document.getElementById('petHungerText').innerText = `${pet.hunger} / 100`;
+      document.getElementById('petHungerBar').style.width = `${pet.hunger}%`;
+      document.getElementById('petCoinsVal').innerText = pet.coins;
+      document.getElementById('petRewardsBal').innerText = `Your balance: ${pet.coins} Coins`;
+      document.getElementById('petMoodVal').innerText = pet.happiness >= 75 ? 'HAPPY' : (pet.happiness >= 45 ? 'OKAY' : 'SAD');
     }
   }
 
-  function updateCandyBar(fillId, textId, label, val) {
-    const v = Math.max(0, Math.min(100, Number(val) || 0));
-    const fill = document.getElementById(fillId);
-    fill.style.width = v + '%';
-    fill.style.background = v > 45 ? 'rgb(180,211,187)' : (v > 25 ? 'rgb(230,187,105)' : 'rgb(225,125,120)');
-    document.getElementById(textId).innerText = `${label}: ${v} / 100`;
+  function renderCategoryDropdown() {
+    const type = document.getElementById('txType').value;
+    document.getElementById('txCategory').innerHTML = allCategories
+      .filter(c => (c.type || '').toUpperCase() === type)
+      .map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
   }
 
-  function renderCategoryOptions() {
-    const type = document.getElementById('txType').value;
-    const sel = document.getElementById('txCat');
-    sel.innerHTML = allCategories.filter(c => (c.type || '').toUpperCase() === type).map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+  function renderTxTable() {
+    const q = document.getElementById('txSearch').value.trim().toLowerCase();
+    const tbody = document.getElementById('txTableBody');
+    let inc = 0, exp = 0;
+    tbody.innerHTML = '';
+
+    userTxs.forEach((t, idx) => {
+      const isInc = isIncomeType(t.type);
+      const amt = Number(t.amount) || 0;
+      if (isInc) inc += amt; else exp += amt;
+      if (q && !String(t.category).toLowerCase().includes(q) && !String(t.note).toLowerCase().includes(q)) return;
+
+      const tr = document.createElement('tr');
+      if (selectedTxId === t.tx_id) tr.className = 'selected-row';
+      tr.onclick = () => { selectedTxId = t.tx_id; renderTxTable(); };
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td style="font-weight:700; color:${isInc ? 'var(--income-green)' : 'var(--coral-red)'};">${isInc ? 'INCOME' : 'EXPENSE'}</td>
+        <td>${esc(t.date)}</td>
+        <td>${esc(t.category)}</td>
+        <td>${amt.toFixed(2)}</td>
+        <td>${esc(t.note || '-')}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('monthIncVal').innerText = `RM ${inc.toFixed(2)}`;
+    document.getElementById('monthExpVal').innerText = `RM ${exp.toFixed(2)}`;
+    document.getElementById('monthBalVal').innerText = `RM ${(inc - exp).toFixed(2)}`;
   }
 
   async function addTransaction() {
     const type = document.getElementById('txType').value;
-    const category = document.getElementById('txCat').value;
+    const date = document.getElementById('txDate').value;
+    const category = document.getElementById('txCategory').value;
     const amount = parseFloat(document.getElementById('txAmount').value);
     const note = document.getElementById('txNote').value.trim() || '-';
     if (!amount || amount <= 0) return alert('Please enter a valid amount.');
-    const today = new Date().toISOString().split('T')[0];
 
-    let savedViaJava = false;
-    if (javaBackendOnline) {
+    if (javaConnected) {
       try {
-        const res = await fetch(JAVA_BACKEND_URL + '/api/transactions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: currentUser.user_id, type, category, amount: String(amount), date: today, note })
+        await fetch(JAVA_API + '/api/transactions', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: currentUser.user_id, type, date, category, amount: String(amount), note })
         });
-        if (res.ok) savedViaJava = true;
       } catch (e) {}
     }
 
-    if (!savedViaJava) {
-      await db.from('transactions').insert([{ user_id: currentUser.user_id, type, category, amount, date: today, note }]);
-    }
-
+    await db.from('transactions').insert([{ user_id: currentUser.user_id, type, date, category, amount, note }]);
     document.getElementById('txAmount').value = '';
     document.getElementById('txNote').value = '';
-    loadStudentDashboard();
+    document.getElementById('mochiTxMsg').innerText = `Saved ${type}: RM ${amount.toFixed(2)} (${category})!`;
+    await refreshStudentData();
   }
 
-  async function feedPet() {
+  async function deleteSelectedTx() {
+    if (!selectedTxId) return alert('Please click a row in the table first.');
+    await db.from('transactions').delete().eq('tx_id', selectedTxId);
+    selectedTxId = null;
+    await refreshStudentData();
+  }
+
+  function renderBudgetsAndPools() {
+    const limits = { Food: 100, Transport: 50, Education: 100, Shopping: 200, Entertainment: 100 };
+    let totalB = 0, totalS = 0;
+    const catBox = document.getElementById('budgetCatList');
+    catBox.innerHTML = '';
+
+    Object.entries(limits).forEach(([cat, lim]) => {
+      const spent = userTxs.filter(t => !isIncomeType(t.type) && String(t.category).toLowerCase() === cat.toLowerCase())
+        .reduce((s, t) => s + Number(t.amount), 0);
+      totalB += lim; totalS += spent;
+      const pct = Math.min(100, Math.round((spent / lim) * 100));
+      catBox.innerHTML += `
+        <div style="border:1.3px solid var(--border-warm); border-radius:14px; padding:12px 16px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;"><span>${cat}</span><span>RM ${spent.toFixed(2)} / RM ${lim.toFixed(2)}</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-muted);"><span>${pct}% used</span><span>RM ${Math.max(0, lim - spent).toFixed(2)} remaining</span></div>
+        </div>`;
+    });
+
+    const ovPct = totalB > 0 ? Math.min(100, Math.round((totalS / totalB) * 100)) : 0;
+    document.getElementById('ovTotalBudget').innerText = `RM ${totalB.toFixed(2)}`;
+    document.getElementById('ovTotalSpent').innerText = `RM ${totalS.toFixed(2)}`;
+    document.getElementById('ovRemainBudget').innerText = `RM ${Math.max(0, totalB - totalS).toFixed(2)}`;
+    document.getElementById('ovBudgetPct').innerText = `${ovPct}%`;
+    document.getElementById('ovBudgetBar').style.width = `${ovPct}%`;
+
+    const poolBox = document.getElementById('savingsGoalsList');
+    const poolSel = document.getElementById('poolSelect');
+    poolBox.innerHTML = ''; poolSel.innerHTML = '';
+    if (!userPools.length) {
+      poolBox.innerHTML = '<p style="font-size:13px; color:var(--text-muted);">No savings goals yet. Click "+ Add Goal" to create one!</p>';
+    } else {
+      userPools.forEach(p => {
+        const pct = p.target_amount > 0 ? Math.min(100, Math.round((p.current_amount / p.target_amount) * 100)) : 0;
+        poolBox.innerHTML += `
+          <div style="border:1.3px solid var(--border-warm); border-radius:14px; padding:14px 16px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;"><span>&#9825; ${esc(p.goal_name)}</span><span>RM ${Number(p.current_amount).toFixed(2)} / RM ${Number(p.target_amount).toFixed(2)}</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:#7d9fc4;"></div></div>
+            <div style="text-align:center; font-size:11.5px; color:var(--text-muted);">${pct}% completed</div>
+          </div>`;
+        poolSel.innerHTML += `<option value="${esc(p.pool_id)}">${esc(p.goal_name)}</option>`;
+      });
+    }
+  }
+
+  async function addSavingsGoalPrompt() {
+    const goal = prompt('Enter savings goal name (e.g. Emergency):');
+    if (!goal) return;
+    const target = parseFloat(prompt('Target amount (RM):', '500'));
+    if (!target || target <= 0) return;
+    const pid = 'P' + String(Math.floor(100 + Math.random() * 900));
+    await db.from('savings_pools').insert([{ pool_id: pid, user_id: currentUser.user_id, goal_name: goal, target_amount: target, current_amount: 0 }]);
+    await refreshStudentData();
+  }
+
+  async function updateSavingsPool(isDeposit) {
+    const pid = document.getElementById('poolSelect').value;
+    const amt = parseFloat(document.getElementById('poolAmount').value);
+    if (!pid || !amt || amt <= 0) return alert('Select a goal and enter a valid amount.');
+    const pool = userPools.find(p => p.pool_id === pid);
+    const next = isDeposit ? Number(pool.current_amount) + amt : Math.max(0, Number(pool.current_amount) - amt);
+    await db.from('savings_pools').update({ current_amount: next }).eq('pool_id', pid);
+    document.getElementById('poolAmount').value = '';
+    await refreshStudentData();
+  }
+
+  function renderLoans() {
+    let mSum = 0, oSum = 0;
+    const list = document.getElementById('loanCardsList');
+    list.innerHTML = '';
+    userLoans.forEach(l => {
+      const prin = Number(l.principal) || 0, bal = Number(l.balance) || 0, m = Number(l.months) || 12;
+      const monthly = prin / m;
+      mSum += monthly; oSum += bal;
+      const paidPct = prin > 0 ? Math.max(0, Math.min(100, Math.round(((prin - bal) / prin) * 100))) : 0;
+      list.innerHTML += `
+        <div style="border:1.4px solid var(--border-warm); border-radius:16px; padding:16px 20px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><strong style="font-size:15px;">${esc(l.loan_type)}</strong><div style="font-size:12px; color:var(--text-muted);">Loan ID: ${esc(l.loan_id)}</div></div>
+            <span style="background:#e1efe4; color:#3a7d68; font-size:12px; font-weight:700; padding:4px 12px; border-radius:12px;">Active</span>
+          </div>
+          <div style="font-size:22px; font-weight:800; color:#3f6f5b; margin:10px 0 2px;">RM ${bal.toFixed(2)}</div>
+          <div style="font-size:11.5px; color:var(--text-muted);">Remaining balance</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${paidPct}%;"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);"><span>${paidPct}% paid</span><span>Monthly RM ${monthly.toFixed(2)}</span></div>
+        </div>`;
+    });
+    document.getElementById('loanTotalCount').innerText = userLoans.length;
+    document.getElementById('loanMonthlyTotal').innerText = `RM ${mSum.toFixed(2)}`;
+    document.getElementById('loanOutstandingTotal').innerText = `RM ${oSum.toFixed(2)}`;
+  }
+
+  async function createNewLoan() {
+    const loan_type = document.getElementById('newLoanType').value;
+    const principal = parseFloat(document.getElementById('newLoanAmount').value);
+    const rate = parseFloat(document.getElementById('newLoanRate').value) || 0;
+    const months = parseInt(document.getElementById('newLoanMonths').value, 10) || 12;
+    if (!principal || principal <= 0) return alert('Enter a valid loan amount.');
+    const loan_id = 'L' + String(Math.floor(10 + Math.random() * 89));
+    await db.from('loans').insert([{ loan_id, user_id: currentUser.user_id, loan_type, principal, rate, months, balance: principal }]);
+    document.getElementById('addLoanModal').classList.add('hidden');
+    await refreshStudentData();
+  }
+
+  async function makeLoanPaymentPrompt() {
+    if (!userLoans.length) return alert('No active loans.');
+    const lid = prompt('Enter Loan ID to pay:', userLoans[0].loan_id);
+    const loan = userLoans.find(l => l.loan_id.toUpperCase() === String(lid || '').toUpperCase());
+    if (!loan) return alert('Loan not found.');
+    const pay = parseFloat(prompt('Payment amount (RM):', '100'));
+    if (!pay || pay <= 0) return;
+    await db.from('loans').update({ balance: Math.max(0, Number(loan.balance) - pay) }).eq('loan_id', loan.loan_id);
+    await refreshStudentData();
+  }
+
+  /* ==================== SIMULATOR (Matches Screenshots 18-19) ==================== */
+  function populateSimLoanDropdown() {
+    const sel = document.getElementById('simLoanSelect');
+    if (!userLoans.length) {
+      sel.innerHTML = '<option value="DEMO">DEMO - Sample Study Loan (RM 10,000 @ 3.5%)</option>';
+    } else {
+      sel.innerHTML = userLoans.map(l => `<option value="${esc(l.loan_id)}">${esc(l.loan_id)} - ${esc(l.loan_type)}</option>`).join('');
+    }
+  }
+
+  function changeSimMonths(delta) {
+    simMonths = Math.max(6, Math.min(120, simMonths + delta));
+    document.getElementById('simMonthsLabel').innerText = `${simMonths} Months`;
+  }
+
+  function runAmortizationSim() {
+    const lid = document.getElementById('simLoanSelect').value;
+    const useBal = document.getElementById('simUseBalance').checked;
+    const loan = userLoans.find(l => l.loan_id === lid);
+    let P = loan ? (useBal ? Number(loan.balance) : Number(loan.principal)) : 10000;
+    let annualRate = loan ? Number(loan.rate) : 3.5;
+
+    const r = (annualRate / 100) / 12;
+    const n = simMonths;
+    const monthlyPay = r === 0 ? (P / n) : (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+
+    let bal = P, totalInt = 0;
+    const tbody = document.getElementById('simScheduleBody');
+    tbody.innerHTML = '';
+
+    for (let m = 1; m <= n; m++) {
+      const interest = bal * r;
+      const principalPaid = monthlyPay - interest;
+      bal = Math.max(0, bal - principalPaid);
+      totalInt += interest;
+      tbody.innerHTML += `<tr><td>${m}</td><td>${monthlyPay.toFixed(2)}</td><td>${interest.toFixed(2)}</td><td>${principalPaid.toFixed(2)}</td><td>${bal.toFixed(2)}</td></tr>`;
+    }
+
+    document.getElementById('simTotalPay').innerText = `RM ${(monthlyPay * n).toFixed(2)}`;
+    document.getElementById('simTotalInt').innerText = `RM ${totalInt.toFixed(2)}`;
+    document.getElementById('simSubtitle').innerText = `Showing ${n} months for ${lid}`;
+  }
+
+  /* ==================== PET ROOM (Matches Screenshots 20-22) ==================== */
+  async function dailyCheckIn() {
+    if (checkedInToday) return alert('Already checked in today!');
     const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
-    if (!pet || pet.coins < 20) return alert('Not enough coins (20 coins required).');
+    if (!pet) return;
+    await db.from('pets').update({ coins: pet.coins + 10 }).eq('user_id', currentUser.user_id);
+    checkedInToday = true;
+    document.getElementById('checkInBtn').innerText = 'Checked In ✓';
+    await refreshStudentData();
+  }
+
+  async function buyPetFeed() {
+    const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
+    if (!pet || pet.coins < 5) return alert('Not enough coins (5 coins required).');
+    await db.from('pets').update({ coins: pet.coins - 5 }).eq('user_id', currentUser.user_id);
+    feedInventory++;
+    document.getElementById('feedInvCount').innerText = feedInventory;
+    await refreshStudentData();
+  }
+
+  async function feedMochiFromInv() {
+    if (feedInventory <= 0) return alert('Your Feed Inventory is 0. Buy 1 Feed in Mochi\'s Coin Shop first!');
+    const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
+    feedInventory--;
+    document.getElementById('feedInvCount').innerText = feedInventory;
     await db.from('pets').update({
-      coins: pet.coins - 20,
       hunger: Math.min(100, pet.hunger + 15),
       happiness: Math.min(100, pet.happiness + 10)
     }).eq('user_id', currentUser.user_id);
-    loadStudentDashboard();
+    document.getElementById('mochiChatReply').innerText = 'Mochi: Yummy!! Thank you for the delicious meal! ♡';
+    await refreshStudentData();
   }
 
-  async function askAI() {
-    const box = document.getElementById('aiReplyBox');
-    box.classList.remove('hidden');
-    box.innerText = 'Mochi is thinking...';
-    const promptText = `Give a short 2-sentence student budgeting tip for ${currentUser.name}.`;
+  function talkToMochi() {
+    const quotes = [
+      'Mochi: Remember to log your lunch expense today so we stay on budget! ♡',
+      'Mochi: Even saving RM 5 a day brings you closer to paying off your loan!',
+      'Mochi: You are doing great! Keep up your smart money habits~'
+    ];
+    document.getElementById('mochiChatReply').innerText = quotes[Math.floor(Math.random() * quotes.length)];
+  }
 
-    const endpoints = javaBackendOnline
-      ? [JAVA_BACKEND_URL + '/api/ai', '/api/ask', '/api/ai']
-      : ['/api/ask', '/api/ai'];
+  async function playWithMochi() {
+    const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
+    if (!pet) return;
+    await db.from('pets').update({ happiness: Math.min(100, pet.happiness + 8) }).eq('user_id', currentUser.user_id);
+    document.getElementById('mochiChatReply').innerText = 'Mochi: Purrrr~ That was so fun! Happiness +8 ♡';
+    await refreshStudentData();
+  }
 
-    for (const ep of endpoints) {
+  /* ==================== REPAYMENT ADVICE (Matches Screenshots 23-24) ==================== */
+  function fillAdviceFromTx() {
+    const ym = document.getElementById('advMonthInput').value.trim();
+    const monthTxs = userTxs.filter(t => String(t.date || '').startsWith(ym));
+    const inc = monthTxs.filter(t => isIncomeType(t.type)).reduce((s, t) => s + Number(t.amount), 0);
+    const exp = monthTxs.filter(t => !isIncomeType(t.type)).reduce((s, t) => s + Number(t.amount), 0);
+    const totalLoanBal = userLoans.reduce((s, l) => s + Number(l.balance), 0);
+
+    if (inc > 0 || exp > 0) {
+      document.getElementById('advInc').value = inc.toFixed(2);
+      document.getElementById('advExp').value = exp.toFixed(2);
+      document.getElementById('advSurplus').value = Math.max(0, inc - exp).toFixed(2);
+    }
+    if (totalLoanBal > 0) {
+      document.getElementById('advBal').value = totalLoanBal.toFixed(2);
+    }
+  }
+
+  async function generateRepaymentAdvice() {
+    const box = document.getElementById('aiAdviceOutput');
+    const inc = document.getElementById('advInc').value;
+    const exp = document.getElementById('advExp').value;
+    const sur = document.getElementById('advSurplus').value;
+    const bal = document.getElementById('advBal').value;
+    const rate = document.getElementById('advRate').value;
+    box.innerText = 'Mochi Financial Coach is calculating your repayment strategy...';
+
+    const promptText = `Student monthly income RM ${inc}, spending RM ${exp}, surplus RM ${sur}, loan balance RM ${bal} at ${rate}% annual interest. Give a concise 3-bullet repayment strategy.`;
+    const endpoints = javaConnected ? [JAVA_API + '/api/ai', '/api/ask'] : ['/api/ask'];
+    for (const url of endpoints) {
       try {
-        const res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const res = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ prompt: promptText })
         });
         if (res.ok) {
           const data = await res.json();
-          if (data.reply) {
-            box.innerText = 'Mochi AI: ' + data.reply;
-            return;
-          }
+          if (data.reply) { box.innerText = data.reply; return; }
         }
       } catch (e) {}
     }
-    box.innerText = 'Mochi (Offline Tip): Track every small daily meal first—saving RM 5 a day adds up to RM 150 a month toward your study loan!';
+    const monthlyInt = (Number(bal) * (Number(rate) / 100) / 12).toFixed(2);
+    box.innerText = `Mochi's Repayment Plan:\n• Estimated Monthly Interest: RM ${monthlyInt}\n• With your monthly surplus of RM ${sur}, allocate 60% (RM ${(Number(sur)*0.6).toFixed(2)}) toward extra principal repayment to cut interest significantly.\n• Keep the remaining 40% in your Emergency Savings Pool! ♡`;
   }
 
-  async function loadAdminDashboard() {
+  /* ==================== ADMIN DASHBOARD (Matches Screenshot 25) ==================== */
+  async function refreshAdminData() {
     const { data: users } = await db.from('users').select('*').eq('role', 'STUDENT');
     const { data: txs } = await db.from('transactions').select('*');
-    const { data: loans } = await db.from('loans').select('*');
     const { data: pets } = await db.from('pets').select('*');
     const { data: cats } = await db.from('categories').select('*');
 
-    document.getElementById('admStuCount').innerText = (users || []).length;
-    document.getElementById('admTxCount').innerText = (txs || []).length;
-    document.getElementById('admLoanCount').innerText = (loans || []).length;
+    admUsers = users || [];
+    admTxs = txs || [];
+    admPets = pets || [];
+    allCategories = cats || [];
 
-    const catBody = document.getElementById('admCatTable');
-    catBody.innerHTML = (cats || []).map(c =>
-      `<tr><td>${esc(c.type)}</td><td>${esc(c.name)}</td><td><button class="btn btn-danger" onclick="deleteCategory(${Number(c.id)})">Delete</button></td></tr>`
-    ).join('');
+    document.getElementById('admStuTotal').innerText = admUsers.length;
+    document.getElementById('admTxTotal').innerText = admTxs.length;
+    document.getElementById('admCatTotal').innerText = allCategories.length;
 
-    const stuBody = document.getElementById('admStuTable');
-    stuBody.innerHTML = (users || []).map(u => {
-      const uTxs = (txs || []).filter(t => String(t.user_id || '').trim().toUpperCase() === String(u.user_id || '').trim().toUpperCase());
+    renderAdminCategories();
+    renderAdminStudents();
+  }
+
+  function renderAdminCategories() {
+    const tbody = document.getElementById('admCatBody');
+    tbody.innerHTML = '';
+    allCategories.forEach(c => {
+      const isExp = (c.type || '').toUpperCase() === 'EXPENSE';
+      const tr = document.createElement('tr');
+      if (selectedCatId === c.id) tr.className = 'selected-row';
+      tr.onclick = () => { selectedCatId = c.id; renderAdminCategories(); };
+      tr.innerHTML = `<td style="font-weight:700; color:${isExp ? 'var(--coral-red)' : 'var(--income-green)'};">${esc(c.type)}</td><td>${esc(c.name)}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function admAddCategory() {
+    const name = document.getElementById('admNewCatName').value.trim();
+    const type = document.getElementById('admNewCatType').value;
+    if (!name) return alert('Enter a category name.');
+    await db.from('categories').insert([{ type, name }]);
+    document.getElementById('admNewCatName').value = '';
+    await refreshAdminData();
+  }
+
+  async function admDeleteCategory() {
+    if (!selectedCatId) return alert('Click a category row first.');
+    await db.from('categories').delete().eq('id', selectedCatId);
+    selectedCatId = null;
+    await refreshAdminData();
+  }
+
+  function renderAdminStudents() {
+    const q = document.getElementById('admStuSearch').value.trim().toLowerCase();
+    const tbody = document.getElementById('admStuBody');
+    tbody.innerHTML = '';
+
+    admUsers.forEach(u => {
+      if (q && !String(u.user_id).toLowerCase().includes(q) && !String(u.name).toLowerCase().includes(q)) return;
+      const uTxs = admTxs.filter(t => String(t.user_id || '').trim().toUpperCase() === String(u.user_id || '').trim().toUpperCase());
       const inc = uTxs.filter(t => isIncomeType(t.type)).reduce((s, t) => s + Number(t.amount), 0);
       const exp = uTxs.filter(t => !isIncomeType(t.type)).reduce((s, t) => s + Number(t.amount), 0);
-      const loanBal = (loans || []).filter(l => String(l.user_id || '').trim().toUpperCase() === String(u.user_id || '').trim().toUpperCase()).reduce((s, l) => s + Number(l.balance), 0);
-      const pet = (pets || []).find(p => String(p.user_id || '').trim().toUpperCase() === String(u.user_id || '').trim().toUpperCase());
-      return `<tr><td>${esc(u.user_id)}</td><td>${esc(u.name)}</td><td>RM ${inc.toFixed(2)}</td><td>RM ${exp.toFixed(2)}</td><td>RM ${(inc - exp).toFixed(2)}</td><td>RM ${loanBal.toFixed(2)}</td><td>${pet ? pet.coins : 0}</td></tr>`;
-    }).join('');
+      const net = inc - exp;
+      const pet = admPets.find(p => String(p.user_id || '').trim().toUpperCase() === String(u.user_id || '').trim().toUpperCase());
+
+      const tr = document.createElement('tr');
+      if (selectedStuId === u.user_id) tr.className = 'selected-row';
+      tr.onclick = () => { selectedStuId = u.user_id; renderAdminStudents(); };
+      tr.innerHTML = `
+        <td style="font-weight:700; color:#3a7d68;">${esc(u.user_id)}</td>
+        <td>${esc(u.name)}</td>
+        <td>${inc.toFixed(2)}</td>
+        <td>${exp.toFixed(2)}</td>
+        <td style="font-weight:700; color:${net < 0 ? 'var(--coral-red)' : 'var(--income-green)'};">${net.toFixed(2)}</td>
+        <td>${pet ? `${esc(pet.pet_name)} (${pet.coins} coins)` : 'No Pet Yet'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
   }
 
-  async function addGlobalCategory() {
-    const type = document.getElementById('newCatType').value;
-    const name = document.getElementById('newCatName').value.trim();
-    if (!name) return alert('Please enter a category name.');
-    await db.from('categories').insert([{ type, name }]);
-    document.getElementById('newCatName').value = '';
-    loadAdminDashboard();
-  }
-
-  async function deleteCategory(id) {
-    await db.from('categories').delete().eq('id', id);
-    loadAdminDashboard();
+  function inspectSelectedStudent() {
+    if (!selectedStuId) return alert('Click a student row first.');
+    const u = admUsers.find(x => x.user_id === selectedStuId);
+    const count = admTxs.filter(t => String(t.user_id || '').toUpperCase() === selectedStuId).length;
+    alert(`Student Inspection:\nUser ID: ${u.user_id}\nName: ${u.name}\nTotal Recorded Transactions: ${count}`);
   }
 </script>
 </body>
