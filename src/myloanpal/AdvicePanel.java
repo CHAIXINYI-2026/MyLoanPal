@@ -35,7 +35,7 @@ import javax.swing.plaf.basic.BasicScrollBarUI;
  */
 public class AdvicePanel extends JPanel {
 
-    private RepaymenCoach coach;
+    private RepaymentCoach coach;
     private String userId;
     private TransactionManager transactionManager;
 
@@ -64,7 +64,7 @@ public class AdvicePanel extends JPanel {
     private final Color TEXT_MUTED = new Color(130, 147, 136);
     private final Color BORDER = new Color(211, 226, 214);
 
-    public AdvicePanel(RepaymenCoach coach, String userId) {
+    public AdvicePanel(RepaymentCoach coach, String userId) {
         this.coach = coach;
         this.userId = userId;
 

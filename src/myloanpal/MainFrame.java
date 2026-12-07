@@ -232,7 +232,7 @@ public class MainFrame extends JFrame {
             // Repayment advice
             AdvicePanel advicePanel =
                     new AdvicePanel(
-                            new RepaymenCoach(ai),
+                            new RepaymentCoach(ai),
                             userId);
 
             advicePanel.setTransactionManager(

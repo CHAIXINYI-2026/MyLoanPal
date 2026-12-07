@@ -6,14 +6,14 @@ package myloanpal;
  * If the AI is unavailable it catches AIServiceException and works out
  * a simple offline answer from the same numbers, so the feature never fails.
  */
-public class RepaymenCoach {
+public class RepaymentCoach {
     private static final int MAX_REPLY_LENGTH = 700;
     private static final double SAVE_SHARE = 0.7;   // share of the surplus used for repayment
 
     private AIHelper ai;
     private boolean lastUsedAI = false;
 
-    public RepaymenCoach(AIHelper ai) {
+    public RepaymentCoach(AIHelper ai) {
         this.ai = ai;
     }
 
