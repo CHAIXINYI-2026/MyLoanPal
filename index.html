@@ -9,7 +9,6 @@
     :root {
       --mint-bg: #eef6ee;
       --header-sage: #cfe0d2;
-      --cream-card: #ffffff;
       --emerald-btn: #3a7d68;
       --emerald-btn-hover: #2d6553;
       --sage-btn: #b4d3bb;
@@ -25,87 +24,89 @@
     body { margin: 0; background-color: var(--mint-bg); color: var(--text-ink); min-height: 100vh; }
     .hidden { display: none !important; }
 
-    /* ==================== 1. LOGIN SCREEN (1:1 Aligned with login_room.png) ==================== */
-    
+    /* ==================== 1. LOGIN SCREEN ==================== */
     .login-viewport {
       min-height: 100vh;
       width: 100%;
       background-color: #f3efe6;
+      background-image: url('src/myloanpal/images/login_room.png');
+      background-size: cover;
+      background-position: left center;
+      background-repeat: no-repeat;
       display: flex;
       align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    .login-stage {
-      position: relative;
-      width: 100vw;
-      height: 56.25vw; 
-      max-height: 100vh;
-      max-width: 177.78vh;
-      background-image: url('src/myloanpal/images/login_room.png');
-      background-size: 100% 100%;
-      background-repeat: no-repeat;
+      justify-content: flex-end;
+      padding: 24px 6vw;
     }
 
     .login-card {
-      position: absolute;
-      left: 63.6%;
-      top: 41.2%;
-      width: 30.1%;
-      height: 44%;
-      background: transparent;
-      border: none;
-      padding: 0;
-    }
-    .pill-input-wrap {
-      position: absolute;
-      left: 16.5%;
-      right: 4.5%;
-      height: 13.5%;
-      background: #ffffff;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      padding: 0 10px;
+      width: 100%;
+      max-width: 400px;
+      background: #fbfcfa;
+      border: 1.5px solid #dce6de;
+      border-radius: 28px;
+      padding: 36px 32px 30px;
+      box-shadow: 0 12px 32px rgba(55, 71, 63, 0.12);
+      text-align: center;
     }
 
-    .pill-input-wrap.user-row { top: 2.5%; }
-    .pill-input-wrap.pass-row { top: 26.5%; }
+    .brand-logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .brand-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #3a7d68;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: #6a7d73;
+      margin: 0 0 24px;
+      font-weight: 500;
+    }
+
+    .pill-input-wrap {
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1.5px solid #d5e0d7;
+      border-radius: 24px;
+      padding: 4px 16px;
+      margin-bottom: 14px;
+    }
+    .pill-input-wrap:focus-within { border-color: #3a7d68; }
 
     .pill-input-wrap input {
       border: none;
       outline: none;
-      width: 100%;
-      font-size: clamp(12px, 1.1vw, 15px);
+      flex: 1;
+      padding: 9px 10px;
+      font-size: 14px;
       color: var(--text-ink);
       background: transparent;
     }
-    .login-submit-btn {
-      position: absolute;
-      left: 0;
-      top: 49.5%;
-      width: 100%;
-      height: 22.5%;
-      background: transparent;
-      color: transparent;
-      border: none;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .login-submit-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-    }
 
-    .create-link-overlay {
-      position: absolute;
-      left: 41%;
-      top: 76.5%;
-      width: 38%;
-      height: 8%;
+    .login-submit-btn {
+      width: 100%;
+      background: var(--emerald-btn);
+      color: #ffffff;
+      border: none;
+      border-radius: 26px;
+      padding: 13px 20px;
+      font-size: 16px;
+      font-weight: 700;
       cursor: pointer;
-      background: transparent;
+      margin-top: 6px;
     }
+    .login-submit-btn:hover { background: var(--emerald-btn-hover); }
+
     /* ==================== MODALS ==================== */
     .modal-overlay {
       position: fixed; inset: 0; background: rgba(55, 71, 63, 0.28);
@@ -205,8 +206,7 @@
     .pet-badge-box { border-radius: 14px; padding: 14px; text-align: center; border: 1.3px solid var(--border-warm); }
 
     @media (max-width: 768px) {
-      .login-viewport { background-size: cover; background-position: right center; }
-      .login-card { left: 10%; width: 80%; top: 42%; }
+      .login-viewport { justify-content: center; padding: 20px; }
       .modal-grid-row { grid-template-columns: 1fr; }
     }
   </style>
@@ -216,21 +216,35 @@
   <!-- ==================== 1. LOGIN SCREEN ==================== -->
   <div id="loginScreen" class="login-viewport">
     <div class="login-card">
+      <div class="brand-logo-row">
+        <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+          <path d="M5 16L18 6L31 16V30H5V16Z" stroke="#3a7d68" stroke-width="2.6" stroke-linejoin="round"/>
+          <rect x="11" y="21" width="3" height="5" rx="1" fill="#3a7d68"/>
+          <rect x="16.5" y="18" width="3" height="8" rx="1" fill="#3a7d68"/>
+          <rect x="22" y="15" width="3" height="11" rx="1" fill="#3a7d68"/>
+        </svg>
+        <h1 class="brand-title">MyLoanPal</h1>
+      </div>
+      <p class="brand-sub">Your Loan, Your Plan, Your Pal. &#9825;</p>
+
       <div class="pill-input-wrap">
+        <span style="color:#467867; font-size:15px;">&#128100;</span>
         <input id="loginId" placeholder="User ID (e.g. U001)" value="U001" />
       </div>
 
       <div class="pill-input-wrap">
+        <span style="color:#d99a3e; font-size:15px;">&#128274;</span>
         <input id="loginPass" type="password" placeholder="e.g. 1234" />
         <span onclick="togglePassVisibility()" style="cursor:pointer; color:#7b8d83; font-size:15px;" title="Show/Hide">&#128065;</span>
       </div>
 
       <button class="login-submit-btn" onclick="handleLogin()">Log in &rarr;</button>
 
-      <div>
-        <div class="create-link-overlay">
-          New here? <a onclick="document.getElementById('createModal').classList.remove('hidden')" style="color:#3a7d68; font-weight:700; text-decoration:underline; cursor:pointer;">Create an account</a>
-        </div>
+      <div style="margin-top: 16px; font-size: 13px; color: #5a6d63;">
+        New here? <a onclick="document.getElementById('createModal').classList.remove('hidden')" style="color:#3a7d68; font-weight:700; text-decoration:underline; cursor:pointer;">Create an account</a>
+      </div>
+      <div style="margin-top: 8px; font-size: 12px; color: var(--text-muted);">
+        Demo account: U001 / 1234 &nbsp;|&nbsp; Admin: A001 / admin123
       </div>
     </div>
   </div>
