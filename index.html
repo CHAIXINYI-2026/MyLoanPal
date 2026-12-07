@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyLoanPal — Cloud Edition</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #eef7f4; --card: #ffffff; --mint: #10b981; --mint-dark: #059669;
+      --text: #1f2937; --muted: #6b7280; --border: #d1fae5; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .topbar {
+      background: var(--mint-dark); color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .container { max-width: 1020px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(16,185,129,0.06);
+    }
+    h2, h3 { margin-top: 0; color: var(--mint-dark); }
+    input, select, button {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+      font-size: 14px; margin: 4px 4px 8px 0;
+    }
+    button { background: var(--mint); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: var(--mint-dark); }
+    button.danger { background: var(--danger); }
+    button.secondary { background: #64748b; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .stat-box { background: #f0fdf4; border: 1px solid var(--border); padding: 14px; border-radius: 10px; }
+    .stat-num { font-size: 22px; font-weight: 700; color: var(--mint-dark); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 9px 8px; text-align: left; }
+    th { background: #ecfdf5; color: var(--mint-dark); }
+    .hidden { display: none; }
+    .sync-box { background: #f0fdf4; border: 1px dashed var(--mint); padding: 14px; border-radius: 10px; margin-top: 14px; }
+    .ai-box { background: #f8fafc; border-left: 4px solid var(--mint); padding: 12px; border-radius: 6px; margin-top: 10px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <strong>MyLoanPal Cloud</strong>
+  <div id="userBar" class="hidden">
+    <span id="welcomeText"></span>
+    <button class="secondary" onclick="logout()" style="margin-left:10px;">Logout</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- 1. Login / Register + Local Data Sync -->
+  <div id="authSection" class="card" style="max-width:480px; margin: 36px auto;">
+    <h2 id="authTitle">Login to MyLoanPal</h2>
+    <div id="loginForm">
+      <input id="loginId" placeholder="User ID (e.g. U001 or A001)" style="width:100%" />
+      <input id="loginPass" type="password" placeholder="Password" style="width:100%" />
+      <button onclick="handleLogin()" style="width:100%">Login</button>
+      <p style="font-size:13px; color:var(--muted); margin-top:10px;">
+        New student? <a href="#" onclick="toggleAuth(true)">Create an account</a>
+      </p>
+    </div>
+    <div id="regForm" class="hidden">
+      <input id="regName" placeholder="Full Name" style="width:100%" />
+      <input id="regPass" type="password" placeholder="Password (min 4 characters)" style="width:100%" />
+      <button onclick="handleRegister()" style="width:100%">Register Student Account</button>
+      <p style="font-size:13px; color:var(--muted); margin-top:10px;">
+        Already have a User ID? <a href="#" onclick="toggleAuth(false)">Back to Login</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- 2. Student Dashboard -->
+  <div id="studentSection" class="hidden">
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="stat-box"><div>Total Income</div><div id="stuIncome" class="stat-num">RM 0.00</div></div>
+      <div class="stat-box"><div>Total Expense</div><div id="stuExpense" class="stat-num">RM 0.00</div></div>
+      <div class="stat-box"><div>Net Balance</div><div id="stuBalance" class="stat-num">RM 0.00</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Companion Pet: <span id="petName">Mochi</span></h3>
+      <p id="petStats">Coins: 100 | Happiness: 90 | Hunger: 80</p>
+      <button onclick="feedPet()">Feed Mochi (-20 Coins)</button>
+      <button onclick="askAI()">Ask Mochi AI Advice</button>
+      <div id="aiReplyBox" class="ai-box hidden"></div>
+    </div>
+
+    <div class="card">
+      <h3>Add Transaction</h3>
+      <select id="txType" onchange="renderCategoryOptions()">
+        <option value="EXPENSE">EXPENSE</option>
+        <option value="INCOME">INCOME</option>
+      </select>
+      <select id="txCat"></select>
+      <input id="txAmount" type="number" step="0.01" placeholder="Amount (RM)" />
+      <input id="txNote" placeholder="Note (optional)" />
+      <button onclick="addTransaction()">Save Record</button>
+    </div>
+
+    <div class="card">
+      <h3>My Loans & Savings Pools</h3>
+      <table>
+        <thead><tr><th>ID</th><th>Type / Goal</th><th>Principal / Target</th><th>Balance / Saved</th><th>Details</th></tr></thead>
+        <tbody id="stuLoanPoolTable"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>My Transactions</h3>
+      <table>
+        <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead>
+        <tbody id="stuTxTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. Admin Live Dashboard -->
+  <div id="adminSection" class="hidden">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h2 style="margin:0;">Admin Live Dashboard</h2>
+        <span style="font-size:13px; color:var(--muted);">Real-time cloud records across all students</span>
+      </div>
+      <button onclick="loadAdminDashboard()">Refresh All Data</button>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="stat-box"><div>Registered Students</div><div id="admStuCount" class="stat-num">0</div></div>
+      <div class="stat-box"><div>Total Transactions</div><div id="admTxCount" class="stat-num">0</div></div>
+      <div class="stat-box"><div>Active Loans</div><div id="admLoanCount" class="stat-num">0</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Global Category Management</h3>
+      <select id="newCatType">
+        <option value="EXPENSE">EXPENSE</option>
+        <option value="INCOME">INCOME</option>
+      </select>
+      <input id="newCatName" placeholder="New Category Name" />
+      <button onclick="addGlobalCategory()">Add Category</button>
+      <table>
+        <thead><tr><th>Type</th><th>Category Name</th><th>Action</th></tr></thead>
+        <tbody id="admCatTable"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>All Students Overview (Live)</h3>
+      <table>
+        <thead><tr><th>User ID</th><th>Name</th><th>Income</th><th>Expense</th><th>Net Balance</th><th>Loan Balance</th><th>Pet Coins</th></tr></thead>
+        <tbody id="admStuTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://bttfxvtrfphtnhgtuaqq.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_evpugQG1SJ1c2MMH2mAA5A_QdDo3nRa';
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let currentUser = null;
+  let allCategories = [];
+  function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+
+  function isIncomeType(t) {
+    const val = String(t || '').trim().toUpperCase();
+    return val === 'INCOME' || val === 'I';
+  }
+
+  async function handleRegister() {
+    const name = document.getElementById('regName').value.trim();
+    const password = document.getElementById('regPass').value;
+    if (!name || password.length < 4) return alert('Please enter your name and a password (at least 4 characters).');
+
+    const { data: existing } = await db.from('users').select('user_id');
+    const stuCount = (existing || []).filter(u => u.user_id.startsWith('U')).length;
+    const newId = 'U' + String(stuCount + 1).padStart(3, '0');
+
+    const { error } = await db.from('users').insert([{ user_id: newId, name, password, role: 'STUDENT' }]);
+    if (error) return alert('Registration failed: ' + error.message);
+
+    await db.from('pets').insert([{ user_id: newId, pet_name: 'Mochi', hunger: 80, happiness: 90, coins: 100 }]);
+    alert(`Account created! Your User ID is: ${newId}`);
+    toggleAuth(false);
+    document.getElementById('loginId').value = newId;
+  }
+
+  async function handleLogin() {
+    const userId = document.getElementById('loginId').value.trim().toUpperCase();
+    const password = document.getElementById('loginPass').value.trim();
+    const { data, error } = await db.from('users').select('*').eq('user_id', userId).eq('password', password);
+    if (error || !data || !data.length) return alert('Invalid User ID or Password.');
+
+    currentUser = data[0];
+    document.getElementById('authSection').classList.add('hidden');
+    document.getElementById('userBar').classList.remove('hidden');
+    document.getElementById('welcomeText').innerText = `${currentUser.name} (${currentUser.user_id})`;
+
+    if (currentUser.role === 'ADMIN') {
+      document.getElementById('adminSection').classList.remove('hidden');
+      loadAdminDashboard();
+    } else {
+      document.getElementById('studentSection').classList.remove('hidden');
+      loadStudentDashboard();
+    }
+  }
+
+  function logout() { location.reload(); }
+
+  async function loadStudentDashboard() {
+    const { data: cats } = await db.from('categories').select('*');
+    allCategories = cats || [];
+    renderCategoryOptions();
+
+    const { data: txs } = await db.from('transactions').select('*').eq('user_id', currentUser.user_id).order('tx_id', { ascending: false });
+    let inc = 0, exp = 0;
+    const tbody = document.getElementById('stuTxTable');
+    tbody.innerHTML = '';
+    (txs || []).forEach(t => {
+      const isInc = isIncomeType(t.type);
+      if (isInc) inc += Number(t.amount);
+      else exp += Number(t.amount);
+      tbody.innerHTML += `<tr><td>${esc(t.date)}</td><td>${isInc ? 'INCOME' : 'EXPENSE'}</td><td>${esc(t.category)}</td><td>RM ${Number(t.amount).toFixed(2)}</td><td>${esc(t.note)}</td></tr>`;
+    });
+    document.getElementById('stuIncome').innerText = `RM ${inc.toFixed(2)}`;
+    document.getElementById('stuExpense').innerText = `RM ${exp.toFixed(2)}`;
+    document.getElementById('stuBalance').innerText = `RM ${(inc - exp).toFixed(2)}`;
+
+    const { data: loans } = await db.from('loans').select('*').eq('user_id', currentUser.user_id);
+    const { data: pools } = await db.from('savings_pools').select('*').eq('user_id', currentUser.user_id);
+    const lpBody = document.getElementById('stuLoanPoolTable');
+    lpBody.innerHTML = [
+      ...(loans || []).map(l => `<tr><td>${esc(l.loan_id)}</td><td>Loan: ${esc(l.loan_type)}</td><td>RM ${Number(l.principal).toFixed(2)}</td><td>Balance: RM ${Number(l.balance).toFixed(2)}</td><td>${l.rate}% / ${l.months}m</td></tr>`),
+      ...(pools || []).map(p => `<tr><td>${esc(p.pool_id)}</td><td>Goal: ${esc(p.goal_name)}</td><td>Target: RM ${Number(p.target_amount).toFixed(2)}</td><td>Saved: RM ${Number(p.current_amount).toFixed(2)}</td><td>Savings Pool</td></tr>`)
+    ].join('');
+
+    const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
+    if (pet) {
+      document.getElementById('petName').innerText = pet.pet_name;
+      document.getElementById('petStats').innerText = `Coins: ${pet.coins} | Happiness: ${pet.happiness} | Hunger: ${pet.hunger}`;
+    }
+  }
+
+  function renderCategoryOptions() {
+    const type = document.getElementById('txType').value;
+    const sel = document.getElementById('txCat');
+    sel.innerHTML = allCategories.filter(c => (c.type || '').toUpperCase() === type).map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+  }
+
+  async function addTransaction() {
+    const type = document.getElementById('txType').value;
+    const category = document.getElementById('txCat').value;
+    const amount = parseFloat(document.getElementById('txAmount').value);
+    const note = document.getElementById('txNote').value.trim();
+    if (!amount || amount <= 0) return alert('Please enter a valid amount.');
+    const today = new Date().toISOString().split('T')[0];
+    await db.from('transactions').insert([{ user_id: currentUser.user_id, type, category, amount, date: today, note }]);
+    document.getElementById('txAmount').value = '';
+    document.getElementById('txNote').value = '';
+    loadStudentDashboard();
+  }
+
+  async function feedPet() {
+    const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
+    if (!pet || pet.coins < 20) return alert('Not enough coins (20 coins required).');
+    await db.from('pets').update({
+      coins: pet.coins - 20,
+      hunger: Math.min(100, pet.hunger + 15),
+      happiness: Math.min(100, pet.happiness + 10)
+    }).eq('user_id', currentUser.user_id);
+    loadStudentDashboard();
+  }
+
+  async function askAI() {
+    const box = document.getElementById('aiReplyBox');
+    box.classList.remove('hidden');
+    box.innerText = 'Thinking...';
+    try {
+      const endpoints = ['/api/ask', '/api/ai'];
+      let replyText = null;
+      for (const ep of endpoints) {
+        const res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: `Give a short 2-sentence student budgeting tip for ${currentUser.name}.` })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.reply) { replyText = data.reply; break; }
+        }
+      }
+      if (!replyText) throw new Error('Offline');
+      box.innerText = 'Mochi AI: ' + replyText;
+    } catch (e) {
+      box.innerText = 'Mochi (Offline Fallback): Track every small daily expense first—saving RM 5 a day adds up to RM 150 a month toward your study loan!';
+    }
+  }
+
+  async function loadAdminDashboard() {
+    const { data: users } = await db.from('users').select('*').eq('role', 'STUDENT');
+    const { data: txs } = await db.from('transactions').select('*');
+    const { data: loans } = await db.from('loans').select('*');
+    const { data: pets } = await db.from('pets').select('*');
+    const { data: cats } = await db.from('categories').select('*');
+
+    document.getElementById('admStuCount').innerText = (users || []).length;
+    document.getElementById('admTxCount').innerText = (txs || []).length;
+    document.getElementById('admLoanCount').innerText = (loans || []).length;
+
+    const catBody = document.getElementById('admCatTable');
+    catBody.innerHTML = (cats || []).map(c =>
+      `<tr><td>${esc(c.type)}</td><td>${esc(c.name)}</td><td><button class="danger" onclick="deleteCategory(${Number(c.id)})">Delete</button></td></tr>`
+    ).join('');
+
+    const stuBody = document.getElementById('admStuTable');
+    stuBody.innerHTML = (users || []).map(u => {
+      const uTxs = (txs || []).filter(t => String(t.user_id || '').trim().toUpperCase() === String(u.user_id || '').trim().toUpperCase());
+      const inc = uTxs.filter(t => isIncomeType(t.type)).reduce((s, t) => s + Number(t.amount), 0);
+      const exp = uTxs.filter(t => !isIncomeType(t.type)).reduce((s, t) => s + Number(t.amount), 0);
+      const loanBal = (loans || []).filter(l => String(l.user_id || '').trim().toUpperCase() === String(u.user_id || '').trim().toUpperCase()).reduce((s, l) => s + Number(l.balance), 0);
+      const pet = (pets || []).find(p => String(p.user_id || '').trim().toUpperCase() === String(u.user_id || '').trim().toUpperCase());
+      return `<tr><td>${esc(u.user_id)}</td><td>${esc(u.name)}</td><td>RM ${inc.toFixed(2)}</td><td>RM ${exp.toFixed(2)}</td><td>RM ${(inc - exp).toFixed(2)}</td><td>RM ${loanBal.toFixed(2)}</td><td>${pet ? pet.coins : 0}</td></tr>`;
+    }).join('');
+  }
+
+  async function addGlobalCategory() {
+    const type = document.getElementById('newCatType').value;
+    const name = document.getElementById('newCatName').value.trim();
+    if (!name) return alert('Please enter a category name.');
+    await db.from('categories').insert([{ type, name }]);
+    document.getElementById('newCatName').value = '';
+    loadAdminDashboard();
+  }
+
+  async function deleteCategory(id) {
+    await db.from('categories').delete().eq('id', id);
+    loadAdminDashboard();
+  }
+</script>
+</body>
+</html>
