@@ -37,41 +37,61 @@
       background-size: 100% 100%;
       background-position: center;
       background-repeat: no-repeat;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding: 0 5.5vw 0 0;
-    }
-
-    .login-card {
-      width: 100%;
-      max-width: 340px;
-      background: transparent;
-      border: none;
-      box-shadow: none;
-      padding: 135px 18px 20px;
-      text-align: center;
       position: relative;
     }
 
+    /* 精确对齐 login_room.png 右侧内置UI位置 */
+    .login-card {
+      position: absolute;
+      left: 68.5%;
+      top: 41.5%;
+      width: 24.5%;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      text-align: center;
+    }
+
     .brand-logo-row, .brand-sub {
+      display: none !important;
+    }
+
+    .pill-input-wrap {
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: none;
+      border-radius: 20px;
+      height: 5.8vh;
+      padding: 0 14px;
+      margin-bottom: 3.2vh;
+    }
+
+    .pill-input-wrap span:first-child {
       display: none;
     }
 
-    .brand-logo-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
-    .brand-title { font-size: 30px; font-weight: 800; color: #467867; letter-spacing: -0.5px; margin: 0; }
-    .brand-sub { font-size: 13.5px; color: #6a7d73; margin: 0 0 26px; font-weight: 500; }
-
-    .pill-input-wrap {
-      display: flex; align-items: center; background: #ffffff;
-      border: 1.5px solid #d5e0d7; border-radius: 26px; padding: 6px 16px; margin-bottom: 14px;
+    .pill-input-wrap input {
+      border: none;
+      outline: none;
+      flex: 1;
+      font-size: 14px;
+      color: var(--text-ink);
+      background: transparent;
     }
-    .pill-input-wrap:focus-within { border-color: #467867; box-shadow: 0 0 0 3px rgba(70, 120, 103, 0.12); }
-    .pill-input-wrap input { border: none; outline: none; flex: 1; padding: 8px 10px; font-size: 14px; color: var(--text-ink); background: transparent; }
 
     .login-submit-btn {
-      width: 100%; background: var(--emerald-btn); color: #ffffff; border: none; border-radius: 28px;
-      padding: 13px 20px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px;
+      width: 100%;
+      height: 7.2vh;
+      background: #3a7d68;
+      color: #ffffff;
+      border: none;
+      border-radius: 28px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 0.4vh;
     }
     .login-submit-btn:hover { background: var(--emerald-btn-hover); }
 
@@ -213,11 +233,71 @@
 
       <button class="login-submit-btn" onclick="handleLogin()">Log in &rarr;</button>
 
-      <div style="margin-top:18px; font-size:13px; color:#6a7d73;">
-        New here? <a onclick="document.getElementById('createModal').classList.remove('hidden')" style="color:#3a7d68; font-weight:700; text-decoration:underline; cursor:pointer;">Create an account</a>
-        <div style="margin-top:8px; font-size:12.5px; color:#7b8d83; font-weight:600;">Demo account: U001 / 1234 &nbsp;|&nbsp; Admin: A001 / admin123</div>
-        <div id="syncStatusHint" style="margin-top:6px; font-size:11.5px; color:#5e8a75;">Syncing with Cloud...</div>
-      </div>
+      .login-viewport {
+      min-height: 100vh;
+      width: 100%;
+      background-color: #f3efe6;
+      background-image: url('src/myloanpal/images/login_room.png');
+      background-size: 100% 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+      position: relative;
+    }
+
+    /* 精确对齐 login_room.png 右侧内置UI位置 */
+    .login-card {
+      position: absolute;
+      left: 68.5%;
+      top: 41.5%;
+      width: 24.5%;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      text-align: center;
+    }
+
+    .brand-logo-row, .brand-sub {
+      display: none !important;
+    }
+
+    .pill-input-wrap {
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: none;
+      border-radius: 20px;
+      height: 5.8vh;
+      padding: 0 14px;
+      margin-bottom: 3.2vh;
+    }
+
+    .pill-input-wrap span:first-child {
+      display: none;
+    }
+
+    .pill-input-wrap input {
+      border: none;
+      outline: none;
+      flex: 1;
+      font-size: 14px;
+      color: var(--text-ink);
+      background: transparent;
+    }
+
+    .login-submit-btn {
+      width: 100%;
+      height: 7.2vh;
+      background: #3a7d68;
+      color: #ffffff;
+      border: none;
+      border-radius: 28px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 0.4vh;
+    }
+    .login-submit-btn:hover { background: var(--emerald-btn-hover); }
     </div>
   </div>
 
