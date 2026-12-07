@@ -31,9 +31,20 @@ public class TransactionPanel extends JPanel {
         "Food", "Transport", "Education", "Shopping",
         "Entertainment", "Bills", "Others"
     };
+    
+    private static final String[] EXPENSE_CATEGORIES = {
+        "Food", "Transport", "Education", "Shopping",
+        "Entertainment", "Bills", "Others"
+    };
+
+    private static final String[] INCOME_CATEGORIES = {
+        "Allowance", "Scholarship", "Part-time",
+        "Freelance", "Bonus", "Others"
+    };
 
     private JComboBox<String> categoryBox =
-            new JComboBox<>(CATEGORIES);
+            new JComboBox<>(EXPENSE_CATEGORIES);
+
 
     private JTextField amountField = new JTextField("15.00");
     private JTextField noteField = new JTextField("");
@@ -112,6 +123,21 @@ public class TransactionPanel extends JPanel {
 
         titlePanel.add(title);
         titlePanel.add(subtitle);
+        
+        styleDropdown(typeBox, 2);
+        styleDropdown(categoryBox, EXPENSE_CATEGORIES.length);
+
+        typeBox.addActionListener(e -> {
+            String selectedType = (String) typeBox.getSelectedItem();
+            if ("INCOME".equalsIgnoreCase(selectedType)) {
+                categoryBox.setModel(new DefaultComboBoxModel<>(INCOME_CATEGORIES));
+                categoryBox.setMaximumRowCount(INCOME_CATEGORIES.length);
+            } else {
+                categoryBox.setModel(new DefaultComboBoxModel<>(EXPENSE_CATEGORIES));
+                categoryBox.setMaximumRowCount(EXPENSE_CATEGORIES.length);
+            }
+            categoryBox.setSelectedIndex(0);
+        });
 
         styleButton(saveButton, GREEN, WHITE);
 
@@ -122,6 +148,11 @@ public class TransactionPanel extends JPanel {
         JPanel formCard = createCard();
         formCard.setLayout(new BorderLayout(10, 15));
         formCard.setBorder(new EmptyBorder(18, 20, 18, 20));
+        
+        // Reset form fields after adding a transaction
+        typeBox.setSelectedIndex(0); 
+        amountField.setText("");
+        noteField.setText("");
 
         JLabel formTitle = createTitle("+ New Transaction");
         formTitle.setFont(new Font("Segoe UI", Font.BOLD, 21));
