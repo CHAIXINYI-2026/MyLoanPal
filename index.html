@@ -3,175 +3,672 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MyLoanPal — Cloud Edition</title>
+  <title>MyLoanPal — Mint Edition</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #eef7f4; --card: #ffffff; --mint: #10b981; --mint-dark: #059669;
-      --text: #1f2937; --muted: #6b7280; --border: #d1fae5; --danger: #ef4444;
+      /* Exact RGB Palette from MintTheme.java */
+      --mint-bg: rgb(238, 246, 238);
+      --cream-card: rgb(255, 255, 255);
+      --emerald: rgb(180, 211, 187);
+      --emerald-hover: rgb(125, 158, 135);
+      --emerald-soft: rgb(220, 233, 223);
+      --emerald-text: rgb(55, 82, 65);
+      --text-ink: rgb(70, 86, 77);
+      --text-muted: rgb(135, 149, 139);
+      --border-warm: rgb(205, 220, 207);
+      --sketch-line: rgb(82, 96, 87);
+      --coral-red: rgb(225, 125, 120);
+      --warm-gold: rgb(230, 187, 105);
     }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      background-color: var(--mint-bg);
+      color: var(--text-ink);
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Cat Paw Watermarks (PawWatermarkBorder) */
+    .paw-watermark {
+      position: fixed;
+      pointer-events: none;
+      opacity: 0.35;
+      z-index: 0;
+    }
+    .paw-br { right: 26px; bottom: 22px; }
+    .paw-bl { left: 26px; bottom: 22px; }
+
+    /* Top Header Bar */
     .topbar {
-      background: var(--mint-dark); color: #fff; padding: 14px 24px;
-      display: flex; justify-content: space-between; align-items: center;
+      max-width: 1060px;
+      margin: 18px auto 6px;
+      padding: 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: relative;
+      z-index: 2;
     }
-    .container { max-width: 1020px; margin: 24px auto; padding: 0 16px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 20px; margin-bottom: 18px;
-      box-shadow: 0 2px 8px rgba(16,185,129,0.06);
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--cream-card);
+      border: 1.5px solid var(--border-warm);
+      border-radius: 24px;
+      padding: 8px 18px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--emerald-text);
     }
-    h2, h3 { margin-top: 0; color: var(--mint-dark); }
-    input, select, button {
-      padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
-      font-size: 14px; margin: 4px 4px 8px 0;
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
-    button { background: var(--mint); color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button:hover { background: var(--mint-dark); }
-    button.danger { background: var(--danger); }
-    button.secondary { background: #64748b; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-    .stat-box { background: #f0fdf4; border: 1px solid var(--border); padding: 14px; border-radius: 10px; }
-    .stat-num { font-size: 22px; font-weight: 700; color: var(--mint-dark); }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 9px 8px; text-align: left; }
-    th { background: #ecfdf5; color: var(--mint-dark); }
-    .hidden { display: none; }
-    .sync-box { background: #f0fdf4; border: 1px dashed var(--mint); padding: 14px; border-radius: 10px; margin-top: 14px; }
-    .ai-box { background: #f8fafc; border-left: 4px solid var(--mint); padding: 12px; border-radius: 6px; margin-top: 10px; white-space: pre-wrap; }
+
+    .badge-pill {
+      background: var(--cream-card);
+      border: 1.4px solid var(--border-warm);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--emerald-hover);
+    }
+
+    .badge-pill.java-live {
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border-color: var(--emerald);
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 12px auto 40px;
+      padding: 0 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* HandDrawnCardBorder Style */
+    .mint-card {
+      background: var(--cream-card);
+      border: 1.5px solid var(--border-warm);
+      border-radius: 24px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 3px 10px rgba(82, 96, 87, 0.03);
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--emerald-text);
+      margin: 0;
+    }
+
+    .sketch-wave {
+      width: 28px;
+      height: 2px;
+      background: rgba(0, 133, 104, 0.35);
+      border-radius: 2px;
+    }
+
+    /* RoundedSketchBorder Inputs */
+    input, select {
+      background: var(--cream-card);
+      color: var(--text-ink);
+      border: 1.4px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(0, 133, 104, 0.14);
+    }
+
+    /* Pill Buttons from MintTheme */
+    .btn {
+      border-radius: 30px;
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--emerald);
+      color: var(--emerald-text);
+    }
+    .btn-primary:hover {
+      background: var(--emerald-hover);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--cream-card);
+      border-color: var(--border-warm);
+      color: var(--text-ink);
+    }
+    .btn-secondary:hover {
+      background: var(--emerald-soft);
+    }
+
+    .btn-danger {
+      background: var(--cream-card);
+      border-color: var(--coral-red);
+      color: var(--coral-red);
+    }
+    .btn-danger:hover {
+      background: rgb(255, 240, 238);
+    }
+
+    /* Capsule Tab Navigation (styleTabbedPane) */
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .tab-pill {
+      background: var(--cream-card);
+      border: 1.3px solid var(--border-warm);
+      color: var(--text-ink);
+      border-radius: 22px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-pill.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: var(--emerald-text);
+    }
+
+    /* Summary Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--cream-card);
+      border: 1.5px solid var(--border-warm);
+      border-radius: 22px;
+      padding: 16px 20px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--emerald-text);
+    }
+
+    /* Candy Progress Bar (styleProgressBar) */
+    .candy-bar-wrap {
+      width: 100%;
+      height: 26px;
+      background: var(--cream-card);
+      border: 1.5px solid var(--border-warm);
+      border-radius: 20px;
+      padding: 2px;
+      position: relative;
+      overflow: hidden;
+      margin: 8px 0 12px;
+    }
+
+    .candy-bar-fill {
+      height: 100%;
+      border-radius: 16px;
+      background: var(--emerald);
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    .candy-bar-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-ink);
+    }
+
+    /* Mochi Companion Box */
+    .pet-layout {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .mochi-stage {
+      width: 220px;
+      height: 155px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .mochi-bob {
+      animation: floatBob 2.6s ease-in-out infinite;
+    }
+
+    .heart-pop {
+      position: absolute;
+      color: #ec6666;
+      font-size: 16px;
+      pointer-events: none;
+      animation: heartRise 0.9s ease-out forwards;
+    }
+
+    @keyframes heartRise {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-38px) scale(1.25); }
+    }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--mint-bg);
+      color: var(--emerald-text);
+      font-weight: 700;
+      border-bottom: 1.5px solid var(--border-warm);
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--emerald-soft);
+      color: var(--text-ink);
+    }
+    tr:hover td { background: rgba(238, 246, 238, 0.5); }
+
+    .ai-bubble {
+      background: var(--mint-bg);
+      border: 1.4px solid var(--border-warm);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-<div class="topbar">
-  <strong>MyLoanPal Cloud</strong>
-  <div id="userBar" class="hidden">
-    <span id="welcomeText"></span>
-    <button class="secondary" onclick="logout()" style="margin-left:10px;">Logout</button>
-  </div>
-</div>
+  <!-- Decorative Cat Paw Watermarks -->
+  <svg class="paw-watermark paw-bl" width="38" height="38" viewBox="0 0 40 40" fill="rgb(186,212,200)">
+    <ellipse cx="20" cy="25" rx="9" ry="7"/>
+    <ellipse cx="11" cy="15" rx="3" ry="4"/>
+    <ellipse cx="20" cy="12" rx="3" ry="4"/>
+    <ellipse cx="29" cy="15" rx="3" ry="4"/>
+  </svg>
+  <svg class="paw-watermark paw-br" width="38" height="38" viewBox="0 0 40 40" fill="rgb(186,212,200)">
+    <ellipse cx="20" cy="25" rx="9" ry="7"/>
+    <ellipse cx="11" cy="15" rx="3" ry="4"/>
+    <ellipse cx="20" cy="12" rx="3" ry="4"/>
+    <ellipse cx="29" cy="15" rx="3" ry="4"/>
+  </svg>
 
-<div class="container">
-  <!-- 1. Login / Register + Local Data Sync -->
-  <div id="authSection" class="card" style="max-width:480px; margin: 36px auto;">
-    <h2 id="authTitle">Login to MyLoanPal</h2>
-    <div id="loginForm">
-      <input id="loginId" placeholder="User ID (e.g. U001 or A001)" style="width:100%" />
-      <input id="loginPass" type="password" placeholder="Password" style="width:100%" />
-      <button onclick="handleLogin()" style="width:100%">Login</button>
-      <p style="font-size:13px; color:var(--muted); margin-top:10px;">
-        New student? <a href="#" onclick="toggleAuth(true)">Create an account</a>
-      </p>
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="brand-pill">
+      <span>MyLoanPal</span>
+      <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Cute Mint Cloud</span>
     </div>
-    <div id="regForm" class="hidden">
-      <input id="regName" placeholder="Full Name" style="width:100%" />
-      <input id="regPass" type="password" placeholder="Password (min 4 characters)" style="width:100%" />
-      <button onclick="handleRegister()" style="width:100%">Register Student Account</button>
-      <p style="font-size:13px; color:var(--muted); margin-top:10px;">
-        Already have a User ID? <a href="#" onclick="toggleAuth(false)">Back to Login</a>
-      </p>
+    <div class="status-group">
+      <span id="backendBadge" class="badge-pill">Backend: Checking Java...</span>
+      <span id="userBadge" class="badge-pill hidden"></span>
+      <button id="logoutBtn" class="btn btn-secondary hidden" onclick="logout()">Logout</button>
     </div>
   </div>
 
-  <!-- 2. Student Dashboard -->
-  <div id="studentSection" class="hidden">
-    <div class="grid-3" style="margin-bottom:16px;">
-      <div class="stat-box"><div>Total Income</div><div id="stuIncome" class="stat-num">RM 0.00</div></div>
-      <div class="stat-box"><div>Total Expense</div><div id="stuExpense" class="stat-num">RM 0.00</div></div>
-      <div class="stat-box"><div>Net Balance</div><div id="stuBalance" class="stat-num">RM 0.00</div></div>
-    </div>
-
-    <div class="card">
-      <h3>Companion Pet: <span id="petName">Mochi</span></h3>
-      <p id="petStats">Coins: 100 | Happiness: 90 | Hunger: 80</p>
-      <button onclick="feedPet()">Feed Mochi (-20 Coins)</button>
-      <button onclick="askAI()">Ask Mochi AI Advice</button>
-      <div id="aiReplyBox" class="ai-box hidden"></div>
-    </div>
-
-    <div class="card">
-      <h3>Add Transaction</h3>
-      <select id="txType" onchange="renderCategoryOptions()">
-        <option value="EXPENSE">EXPENSE</option>
-        <option value="INCOME">INCOME</option>
-      </select>
-      <select id="txCat"></select>
-      <input id="txAmount" type="number" step="0.01" placeholder="Amount (RM)" />
-      <input id="txNote" placeholder="Note (optional)" />
-      <button onclick="addTransaction()">Save Record</button>
-    </div>
-
-    <div class="card">
-      <h3>My Loans & Savings Pools</h3>
-      <table>
-        <thead><tr><th>ID</th><th>Type / Goal</th><th>Principal / Target</th><th>Balance / Saved</th><th>Details</th></tr></thead>
-        <tbody id="stuLoanPoolTable"></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h3>My Transactions</h3>
-      <table>
-        <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead>
-        <tbody id="stuTxTable"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- 3. Admin Live Dashboard -->
-  <div id="adminSection" class="hidden">
-    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <h2 style="margin:0;">Admin Live Dashboard</h2>
-        <span style="font-size:13px; color:var(--muted);">Real-time cloud records across all students</span>
+  <div class="container">
+    <!-- 1. Login / Register Card -->
+    <div id="authSection" class="mint-card" style="max-width:440px; margin: 42px auto;">
+      <div class="card-title-row">
+        <h2 id="authTitle" class="card-title" style="font-size:18px;">Welcome to MyLoanPal</h2>
+        <div class="sketch-wave"></div>
       </div>
-      <button onclick="loadAdminDashboard()">Refresh All Data</button>
+
+      <div id="loginForm">
+        <div style="margin-bottom:10px;">
+          <input id="loginId" placeholder="User ID (e.g. U001 or A001)" style="width:100%;" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <input id="loginPass" type="password" placeholder="Password" style="width:100%;" />
+        </div>
+        <button class="btn btn-primary" onclick="handleLogin()" style="width:100%;">Login</button>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:14px; text-align:center;">
+          New student? <a href="#" onclick="toggleAuth(true)" style="color:var(--emerald-hover); font-weight:700;">Create an account</a>
+        </p>
+      </div>
+
+      <div id="regForm" class="hidden">
+        <div style="margin-bottom:10px;">
+          <input id="regName" placeholder="Full Name" style="width:100%;" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <input id="regPass" type="password" placeholder="Password (min 4 characters)" style="width:100%;" />
+        </div>
+        <button class="btn btn-primary" onclick="handleRegister()" style="width:100%;">Save & Register Account</button>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:14px; text-align:center;">
+          Already have a User ID? <a href="#" onclick="toggleAuth(false)" style="color:var(--emerald-hover); font-weight:700;">Back to Login</a>
+        </p>
+      </div>
     </div>
 
-    <div class="grid-3" style="margin-bottom:16px;">
-      <div class="stat-box"><div>Registered Students</div><div id="admStuCount" class="stat-num">0</div></div>
-      <div class="stat-box"><div>Total Transactions</div><div id="admTxCount" class="stat-num">0</div></div>
-      <div class="stat-box"><div>Active Loans</div><div id="admLoanCount" class="stat-num">0</div></div>
+    <!-- 2. Student Mint Dashboard -->
+    <div id="studentSection" class="hidden">
+      <!-- Capsule Tabs -->
+      <div class="tab-bar">
+        <button class="tab-pill active" onclick="switchTab('tabOverview', this)">Overview & Mochi</button>
+        <button class="tab-pill" onclick="switchTab('tabTransactions', this)">Transactions</button>
+        <button class="tab-pill" onclick="switchTab('tabLoans', this)">Loans & Savings Pools</button>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="grid-3">
+        <div class="stat-card">
+          <div class="stat-label">Total Income</div>
+          <div id="stuIncome" class="stat-val">RM 0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Expense</div>
+          <div id="stuExpense" class="stat-val" style="color:var(--coral-red);">RM 0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Net Balance</div>
+          <div id="stuBalance" class="stat-val">RM 0.00</div>
+        </div>
+      </div>
+
+      <!-- TAB 1: Overview & Mochi -->
+      <div id="tabOverview">
+        <div class="mint-card">
+          <div class="card-title-row">
+            <h3 class="card-title">Companion Cat: <span id="petName">Mochi</span></h3>
+            <div class="sketch-wave"></div>
+            <span id="petCoinsBadge" class="badge-pill" style="margin-left:auto;">Coins: 100</span>
+          </div>
+
+          <div class="pet-layout">
+            <!-- Interactive Korean Mint Glasses Cat Mochi (MintTheme.java SVG) -->
+            <div class="mochi-stage" id="mochiStage" onclick="petMochi(event)" title="Click Mochi to pet!">
+              <svg class="mochi-bob" width="190" height="145" viewBox="0 0 200 150">
+                <!-- Soft Mint Circle Backdrop -->
+                <ellipse cx="100" cy="80" rx="62" ry="56" fill="rgb(220,233,223)" />
+                <!-- Cat Head & Ears -->
+                <path d="M56 70 L60 32 L85 51 Q100 47 115 51 L140 32 L144 70 Q150 113 100 115 Q50 113 56 70 Z"
+                      fill="#ffffff" stroke="rgb(82,96,87)" stroke-width="2.2" stroke-linejoin="round" />
+                <!-- Cheeks -->
+                <ellipse id="cheekL" cx="72" cy="88" rx="7" ry="4" fill="rgba(248,175,170,0.7)" />
+                <ellipse id="cheekR" cx="128" cy="88" rx="7" ry="4" fill="rgba(248,175,170,0.7)" />
+                <!-- Cute Round Glasses -->
+                <circle cx="84" cy="78" r="11" fill="none" stroke="rgb(82,96,87)" stroke-width="1.8" />
+                <circle cx="116" cy="78" r="11" fill="none" stroke="rgb(82,96,87)" stroke-width="1.8" />
+                <line x1="95" y1="78" x2="105" y2="78" stroke="rgb(82,96,87)" stroke-width="1.8" />
+                <!-- Happy Eyes & Cat Mouth -->
+                <g id="mochiHappyFace">
+                  <path d="M78 79 Q84 73 90 79" fill="none" stroke="rgb(82,96,87)" stroke-width="2" stroke-linecap="round" />
+                  <path d="M110 79 Q116 73 122 79" fill="none" stroke="rgb(82,96,87)" stroke-width="2" stroke-linecap="round" />
+                  <path d="M94 87 Q97 92 100 87 Q103 92 106 87" fill="none" stroke="rgb(82,96,87)" stroke-width="1.8" stroke-linecap="round" />
+                </g>
+                <!-- Sad / Hungry Eyes -->
+                <g id="mochiSadFace" class="hidden">
+                  <path d="M79 75 L88 79 L79 83" fill="none" stroke="rgb(82,96,87)" stroke-width="2" stroke-linecap="round" />
+                  <path d="M121 75 L112 79 L121 83" fill="none" stroke="rgb(82,96,87)" stroke-width="2" stroke-linecap="round" />
+                  <path d="M94 92 Q100 86 106 92" fill="none" stroke="rgb(82,96,87)" stroke-width="1.8" stroke-linecap="round" />
+                  <ellipse cx="132" cy="56" rx="3" ry="5" fill="rgb(120,195,240)" />
+                </g>
+                <!-- Whiskers -->
+                <line x1="50" y1="80" x2="63" y2="82" stroke="rgb(82,96,87)" stroke-width="1.6" stroke-linecap="round" />
+                <line x1="52" y1="88" x2="64" y2="87" stroke="rgb(82,96,87)" stroke-width="1.6" stroke-linecap="round" />
+                <line x1="137" y1="82" x2="150" y2="80" stroke="rgb(82,96,87)" stroke-width="1.6" stroke-linecap="round" />
+                <line x1="136" y1="87" x2="148" y2="88" stroke="rgb(82,96,87)" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </div>
+
+            <div style="flex:1; min-width:250px;">
+              <div style="font-size:13px; font-weight:700; color:var(--text-ink);">Hunger & Energy</div>
+              <div class="candy-bar-wrap">
+                <div id="hungerFill" class="candy-bar-fill" style="width:80%;"></div>
+                <div id="hungerText" class="candy-bar-text">Hunger: 80 / 100</div>
+              </div>
+
+              <div style="font-size:13px; font-weight:700; color:var(--text-ink);">Happiness Mood</div>
+              <div class="candy-bar-wrap">
+                <div id="happyFill" class="candy-bar-fill" style="width:90%;"></div>
+                <div id="happyText" class="candy-bar-text">Happiness: 90 / 100</div>
+              </div>
+
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+                <button class="btn btn-primary" onclick="feedPet()">Feed Mochi (-20 Coins)</button>
+                <button class="btn btn-primary" onclick="askAI()">Ask Mochi AI Advice</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="aiReplyBox" class="ai-bubble hidden"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Transactions -->
+      <div id="tabTransactions" class="hidden">
+        <div class="mint-card">
+          <div class="card-title-row">
+            <h3 class="card-title">Add New Record</h3>
+            <div class="sketch-wave"></div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <select id="txType" onchange="renderCategoryOptions()">
+              <option value="EXPENSE">EXPENSE</option>
+              <option value="INCOME">INCOME</option>
+            </select>
+            <select id="txCat"></select>
+            <input id="txAmount" type="number" step="0.01" placeholder="Amount (RM)" style="width:150px;" />
+            <input id="txNote" placeholder="Note (optional)" style="flex:1; min-width:180px;" />
+            <button class="btn btn-primary" onclick="addTransaction()">Save Record</button>
+          </div>
+        </div>
+
+        <div class="mint-card">
+          <div class="card-title-row">
+            <h3 class="card-title">Transaction History</h3>
+            <div class="sketch-wave"></div>
+          </div>
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead>
+            <tbody id="stuTxTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: Loans & Savings Pools -->
+      <div id="tabLoans" class="hidden">
+        <div class="mint-card">
+          <div class="card-title-row">
+            <h3 class="card-title">My Loans & Savings Pools</h3>
+            <div class="sketch-wave"></div>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Type / Goal</th><th>Principal / Target</th><th>Balance / Saved</th><th>Details</th></tr></thead>
+            <tbody id="stuLoanPoolTable"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
-    <div class="card">
-      <h3>Global Category Management</h3>
-      <select id="newCatType">
-        <option value="EXPENSE">EXPENSE</option>
-        <option value="INCOME">INCOME</option>
-      </select>
-      <input id="newCatName" placeholder="New Category Name" />
-      <button onclick="addGlobalCategory()">Add Category</button>
-      <table>
-        <thead><tr><th>Type</th><th>Category Name</th><th>Action</th></tr></thead>
-        <tbody id="admCatTable"></tbody>
-      </table>
-    </div>
+    <!-- 3. Admin Dashboard -->
+    <div id="adminSection" class="hidden">
+      <div class="mint-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 class="card-title" style="font-size:18px;">Admin Live Overview</h2>
+          <span style="font-size:13px; color:var(--text-muted);">Synced across Java Swing & Web Frontends</span>
+        </div>
+        <button class="btn btn-primary" onclick="loadAdminDashboard()">Refresh Data</button>
+      </div>
 
-    <div class="card">
-      <h3>All Students Overview (Live)</h3>
-      <table>
-        <thead><tr><th>User ID</th><th>Name</th><th>Income</th><th>Expense</th><th>Net Balance</th><th>Loan Balance</th><th>Pet Coins</th></tr></thead>
-        <tbody id="admStuTable"></tbody>
-      </table>
+      <div class="grid-3">
+        <div class="stat-card"><div class="stat-label">Registered Students</div><div id="admStuCount" class="stat-val">0</div></div>
+        <div class="stat-card"><div class="stat-label">Total Transactions</div><div id="admTxCount" class="stat-val">0</div></div>
+        <div class="stat-card"><div class="stat-label">Active Loans</div><div id="admLoanCount" class="stat-val">0</div></div>
+      </div>
+
+      <div class="mint-card">
+        <div class="card-title-row">
+          <h3 class="card-title">Global Categories</h3>
+          <div class="sketch-wave"></div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+          <select id="newCatType">
+            <option value="EXPENSE">EXPENSE</option>
+            <option value="INCOME">INCOME</option>
+          </select>
+          <input id="newCatName" placeholder="New Category Name" />
+          <button class="btn btn-primary" onclick="addGlobalCategory()">Add Category</button>
+        </div>
+        <table>
+          <thead><tr><th>Type</th><th>Category Name</th><th>Action</th></tr></thead>
+          <tbody id="admCatTable"></tbody>
+        </table>
+      </div>
+
+      <div class="mint-card">
+        <div class="card-title-row">
+          <h3 class="card-title">All Students Overview</h3>
+          <div class="sketch-wave"></div>
+        </div>
+        <table>
+          <thead><tr><th>User ID</th><th>Name</th><th>Income</th><th>Expense</th><th>Net Balance</th><th>Loan Balance</th><th>Pet Coins</th></tr></thead>
+          <tbody id="admStuTable"></tbody>
+        </table>
+      </div>
     </div>
   </div>
-</div>
 
 <script>
   const SUPABASE_URL = 'https://bttfxvtrfphtnhgtuaqq.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_evpugQG1SJ1c2MMH2mAA5A_QdDo3nRa';
+  const JAVA_BACKEND_URL = 'http://localhost:8080';
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   let currentUser = null;
   let allCategories = [];
-  function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  let javaBackendOnline = false;
 
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
 
   function isIncomeType(t) {
     const val = String(t || '').trim().toUpperCase();
     return val === 'INCOME' || val === 'I';
+  }
+
+  // Detect 100% Pure Java Backend (localhost:8080)
+  async function checkJavaBackend() {
+    const badge = document.getElementById('backendBadge');
+    try {
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), 1200);
+      const res = await fetch(JAVA_BACKEND_URL + '/api/status', { signal: ctrl.signal });
+      clearTimeout(id);
+      if (res.ok) {
+        javaBackendOnline = true;
+        badge.innerText = '100% Java Backend: Connected';
+        badge.classList.add('java-live');
+        return;
+      }
+    } catch (e) {}
+    javaBackendOnline = false;
+    badge.innerText = 'Cloud Mode: Supabase Sync';
+  }
+  checkJavaBackend();
+
+  function toggleAuth(isReg) {
+    document.getElementById('loginForm').classList.toggle('hidden', isReg);
+    document.getElementById('regForm').classList.toggle('hidden', !isReg);
+    document.getElementById('authTitle').innerText = isReg ? 'Create Student Account' : 'Welcome to MyLoanPal';
+  }
+
+  function switchTab(tabId, btnEl) {
+    ['tabOverview', 'tabTransactions', 'tabLoans'].forEach(id => {
+      document.getElementById(id).classList.add('hidden');
+    });
+    document.getElementById(tabId).classList.remove('hidden');
+    document.querySelectorAll('.tab-pill').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+  }
+
+  function petMochi(e) {
+    const stage = document.getElementById('mochiStage');
+    const rect = stage.getBoundingClientRect();
+    for (let i = 0; i < 4; i++) {
+      const heart = document.createElement('span');
+      heart.className = 'heart-pop';
+      heart.innerText = '♥';
+      heart.style.left = (e.clientX - rect.left + (Math.random() - 0.5) * 40) + 'px';
+      heart.style.top = (e.clientY - rect.top - 10) + 'px';
+      stage.appendChild(heart);
+      setTimeout(() => heart.remove(), 900);
+    }
   }
 
   async function handleRegister() {
@@ -200,8 +697,9 @@
 
     currentUser = data[0];
     document.getElementById('authSection').classList.add('hidden');
-    document.getElementById('userBar').classList.remove('hidden');
-    document.getElementById('welcomeText').innerText = `${currentUser.name} (${currentUser.user_id})`;
+    document.getElementById('userBadge').classList.remove('hidden');
+    document.getElementById('logoutBtn').classList.remove('hidden');
+    document.getElementById('userBadge').innerText = `Logged in as ${currentUser.name} (${currentUser.user_id})`;
 
     if (currentUser.role === 'ADMIN') {
       document.getElementById('adminSection').classList.remove('hidden');
@@ -219,11 +717,26 @@
     allCategories = cats || [];
     renderCategoryOptions();
 
-    const { data: txs } = await db.from('transactions').select('*').eq('user_id', currentUser.user_id).order('tx_id', { ascending: false });
+    // Try 100% Java Backend first if running locally, otherwise Supabase Cloud
+    let txs = [];
+    if (javaBackendOnline) {
+      try {
+        const res = await fetch(JAVA_BACKEND_URL + '/api/transactions');
+        if (res.ok) {
+          const allJavaTxs = await res.json();
+          txs = allJavaTxs.filter(t => String(t.user_id || '').toUpperCase() === currentUser.user_id).reverse();
+        }
+      } catch (e) {}
+    }
+    if (!txs.length) {
+      const { data } = await db.from('transactions').select('*').eq('user_id', currentUser.user_id).order('tx_id', { ascending: false });
+      txs = data || [];
+    }
+
     let inc = 0, exp = 0;
     const tbody = document.getElementById('stuTxTable');
     tbody.innerHTML = '';
-    (txs || []).forEach(t => {
+    txs.forEach(t => {
       const isInc = isIncomeType(t.type);
       if (isInc) inc += Number(t.amount);
       else exp += Number(t.amount);
@@ -244,8 +757,22 @@
     const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
     if (pet) {
       document.getElementById('petName').innerText = pet.pet_name;
-      document.getElementById('petStats').innerText = `Coins: ${pet.coins} | Happiness: ${pet.happiness} | Hunger: ${pet.hunger}`;
+      document.getElementById('petCoinsBadge').innerText = `Coins: ${pet.coins}`;
+      updateCandyBar('hungerFill', 'hungerText', 'Hunger', pet.hunger);
+      updateCandyBar('happyFill', 'happyText', 'Happiness', pet.happiness);
+
+      const isSad = pet.hunger < 45 || pet.happiness < 45;
+      document.getElementById('mochiHappyFace').classList.toggle('hidden', isSad);
+      document.getElementById('mochiSadFace').classList.toggle('hidden', !isSad);
     }
+  }
+
+  function updateCandyBar(fillId, textId, label, val) {
+    const v = Math.max(0, Math.min(100, Number(val) || 0));
+    const fill = document.getElementById(fillId);
+    fill.style.width = v + '%';
+    fill.style.background = v > 45 ? 'rgb(180,211,187)' : (v > 25 ? 'rgb(230,187,105)' : 'rgb(225,125,120)');
+    document.getElementById(textId).innerText = `${label}: ${v} / 100`;
   }
 
   function renderCategoryOptions() {
@@ -258,10 +785,26 @@
     const type = document.getElementById('txType').value;
     const category = document.getElementById('txCat').value;
     const amount = parseFloat(document.getElementById('txAmount').value);
-    const note = document.getElementById('txNote').value.trim();
+    const note = document.getElementById('txNote').value.trim() || '-';
     if (!amount || amount <= 0) return alert('Please enter a valid amount.');
     const today = new Date().toISOString().split('T')[0];
-    await db.from('transactions').insert([{ user_id: currentUser.user_id, type, category, amount, date: today, note }]);
+
+    let savedViaJava = false;
+    if (javaBackendOnline) {
+      try {
+        const res = await fetch(JAVA_BACKEND_URL + '/api/transactions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: currentUser.user_id, type, category, amount: String(amount), date: today, note })
+        });
+        if (res.ok) savedViaJava = true;
+      } catch (e) {}
+    }
+
+    if (!savedViaJava) {
+      await db.from('transactions').insert([{ user_id: currentUser.user_id, type, category, amount, date: today, note }]);
+    }
+
     document.getElementById('txAmount').value = '';
     document.getElementById('txNote').value = '';
     loadStudentDashboard();
@@ -281,26 +824,30 @@
   async function askAI() {
     const box = document.getElementById('aiReplyBox');
     box.classList.remove('hidden');
-    box.innerText = 'Thinking...';
-    try {
-      const endpoints = ['/api/ask', '/api/ai'];
-      let replyText = null;
-      for (const ep of endpoints) {
+    box.innerText = 'Mochi is thinking...';
+    const promptText = `Give a short 2-sentence student budgeting tip for ${currentUser.name}.`;
+
+    const endpoints = javaBackendOnline
+      ? [JAVA_BACKEND_URL + '/api/ai', '/api/ask', '/api/ai']
+      : ['/api/ask', '/api/ai'];
+
+    for (const ep of endpoints) {
+      try {
         const res = await fetch(ep, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: `Give a short 2-sentence student budgeting tip for ${currentUser.name}.` })
+          body: JSON.stringify({ prompt: promptText })
         });
         if (res.ok) {
           const data = await res.json();
-          if (data.reply) { replyText = data.reply; break; }
+          if (data.reply) {
+            box.innerText = 'Mochi AI: ' + data.reply;
+            return;
+          }
         }
-      }
-      if (!replyText) throw new Error('Offline');
-      box.innerText = 'Mochi AI: ' + replyText;
-    } catch (e) {
-      box.innerText = 'Mochi (Offline Fallback): Track every small daily expense first—saving RM 5 a day adds up to RM 150 a month toward your study loan!';
+      } catch (e) {}
     }
+    box.innerText = 'Mochi (Offline Tip): Track every small daily meal first—saving RM 5 a day adds up to RM 150 a month toward your study loan!';
   }
 
   async function loadAdminDashboard() {
@@ -316,7 +863,7 @@
 
     const catBody = document.getElementById('admCatTable');
     catBody.innerHTML = (cats || []).map(c =>
-      `<tr><td>${esc(c.type)}</td><td>${esc(c.name)}</td><td><button class="danger" onclick="deleteCategory(${Number(c.id)})">Delete</button></td></tr>`
+      `<tr><td>${esc(c.type)}</td><td>${esc(c.name)}</td><td><button class="btn btn-danger" onclick="deleteCategory(${Number(c.id)})">Delete</button></td></tr>`
     ).join('');
 
     const stuBody = document.getElementById('admStuTable');
