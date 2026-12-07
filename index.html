@@ -10,13 +10,10 @@
       --mint-bg: #eef6ee;
       --header-sage: #cfe0d2;
       --cream-card: #ffffff;
-      --cream-translucent: rgba(252, 253, 251, 0.94);
       --emerald-btn: #3a7d68;
       --emerald-btn-hover: #2d6553;
       --sage-btn: #b4d3bb;
       --sage-btn-hover: #9ec4a7;
-      --warm-gold: #e6bb69;
-      --warm-cream-tint: #fdf8ee;
       --text-ink: #37473f;
       --text-muted: #7b8d83;
       --border-warm: #d3e1d6;
@@ -28,7 +25,7 @@
     body { margin: 0; background-color: var(--mint-bg); color: var(--text-ink); min-height: 100vh; }
     .hidden { display: none !important; }
 
-    /* ==================== 1. LOGIN SCREEN ==================== */
+    /* ==================== 1. LOGIN SCREEN (1:1 Aligned with login_room.png) ==================== */
     .login-viewport {
       min-height: 100vh;
       width: 100%;
@@ -38,23 +35,19 @@
       background-position: center;
       background-repeat: no-repeat;
       position: relative;
+      overflow: hidden;
     }
 
-    /* 精确对齐 login_room.png 右侧内置UI位置 */
     .login-card {
       position: absolute;
-      left: 68.5%;
-      top: 41.5%;
-      width: 24.5%;
+      left: 68.3%;
+      top: 41.2%;
+      width: 24.8%;
       background: transparent;
       border: none;
       box-shadow: none;
       padding: 0;
       text-align: center;
-    }
-
-    .brand-logo-row, .brand-sub {
-      display: none !important;
     }
 
     .pill-input-wrap {
@@ -63,13 +56,9 @@
       background: #ffffff;
       border: none;
       border-radius: 20px;
-      height: 5.8vh;
-      padding: 0 14px;
-      margin-bottom: 3.2vh;
-    }
-
-    .pill-input-wrap span:first-child {
-      display: none;
+      height: 5.5vh;
+      padding: 0 12px;
+      margin-bottom: 3.1vh;
     }
 
     .pill-input-wrap input {
@@ -79,21 +68,32 @@
       font-size: 14px;
       color: var(--text-ink);
       background: transparent;
+      width: 100%;
     }
 
     .login-submit-btn {
       width: 100%;
-      height: 7.2vh;
+      height: 8.2vh;
       background: #3a7d68;
       color: #ffffff;
       border: none;
-      border-radius: 28px;
-      font-size: 17px;
+      border-radius: 30px;
+      font-size: 18px;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 0.4vh;
+      margin-top: 0.8vh;
     }
     .login-submit-btn:hover { background: var(--emerald-btn-hover); }
+
+    .create-link-overlay {
+      margin-top: 1.8vh;
+      font-size: 13px;
+      color: #5a6d63;
+      background: rgba(248, 250, 247, 0.92);
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 10px;
+    }
 
     /* ==================== MODALS ==================== */
     .modal-overlay {
@@ -182,7 +182,6 @@
     }
     .quick-action-tile:hover { background: #eef6ee; border-color: #7ca38c; }
 
-    /* Simulator Stepper */
     .stepper-bar {
       display: flex; align-items: center; justify-content: space-between;
       border: 1.4px solid var(--border-warm); border-radius: 12px; padding: 4px 10px; background: #fff;
@@ -192,13 +191,11 @@
       color: #467867; cursor: pointer; padding: 4px 14px;
     }
 
-    /* Pet Room Styling */
-    .pet-badge-box {
-      border-radius: 14px; padding: 14px; text-align: center; border: 1.3px solid var(--border-warm);
-    }
+    .pet-badge-box { border-radius: 14px; padding: 14px; text-align: center; border: 1.3px solid var(--border-warm); }
 
     @media (max-width: 768px) {
-      .login-viewport { justify-content: center; background-position: center; }
+      .login-viewport { background-size: cover; background-position: right center; }
+      .login-card { left: 10%; width: 80%; top: 42%; }
       .modal-grid-row { grid-template-columns: 1fr; }
     }
   </style>
@@ -208,96 +205,22 @@
   <!-- ==================== 1. LOGIN SCREEN ==================== -->
   <div id="loginScreen" class="login-viewport">
     <div class="login-card">
-      <div class="brand-logo-row">
-        <svg width="38" height="36" viewBox="0 0 44 40" fill="none">
-          <path d="M5 19L22 5L39 19" stroke="#467867" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M10 17V34H34V17" stroke="#467867" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="15" y="24" width="3.5" height="6" rx="1" fill="#689c88"/>
-          <rect x="20.5" y="20" width="3.5" height="10" rx="1" fill="#467867"/>
-          <rect x="26" y="16" width="3.5" height="14" rx="1" fill="#689c88"/>
-        </svg>
-        <h1 class="brand-title">MyLoanPal</h1>
-      </div>
-      <p class="brand-sub">Your Loan, Your Plan, Your Pal. &#9825;</p>
-
       <div class="pill-input-wrap">
-        <span style="color:#467867; font-size:16px;">&#128100;</span>
-        <input id="loginId" placeholder="User ID (e.g. U001 or A001)" value="U001" />
+        <input id="loginId" placeholder="User ID (e.g. U001)" value="U001" />
       </div>
 
       <div class="pill-input-wrap">
-        <span style="color:#467867; font-size:15px;">&#128274;</span>
         <input id="loginPass" type="password" placeholder="e.g. 1234" />
         <span onclick="togglePassVisibility()" style="cursor:pointer; color:#7b8d83; font-size:15px;" title="Show/Hide">&#128065;</span>
       </div>
 
       <button class="login-submit-btn" onclick="handleLogin()">Log in &rarr;</button>
 
-      .login-viewport {
-      min-height: 100vh;
-      width: 100%;
-      background-color: #f3efe6;
-      background-image: url('src/myloanpal/images/login_room.png');
-      background-size: 100% 100%;
-      background-position: center;
-      background-repeat: no-repeat;
-      position: relative;
-    }
-
-    /* 精确对齐 login_room.png 右侧内置UI位置 */
-    .login-card {
-      position: absolute;
-      left: 68.5%;
-      top: 41.5%;
-      width: 24.5%;
-      background: transparent;
-      border: none;
-      box-shadow: none;
-      padding: 0;
-      text-align: center;
-    }
-
-    .brand-logo-row, .brand-sub {
-      display: none !important;
-    }
-
-    .pill-input-wrap {
-      display: flex;
-      align-items: center;
-      background: #ffffff;
-      border: none;
-      border-radius: 20px;
-      height: 5.8vh;
-      padding: 0 14px;
-      margin-bottom: 3.2vh;
-    }
-
-    .pill-input-wrap span:first-child {
-      display: none;
-    }
-
-    .pill-input-wrap input {
-      border: none;
-      outline: none;
-      flex: 1;
-      font-size: 14px;
-      color: var(--text-ink);
-      background: transparent;
-    }
-
-    .login-submit-btn {
-      width: 100%;
-      height: 7.2vh;
-      background: #3a7d68;
-      color: #ffffff;
-      border: none;
-      border-radius: 28px;
-      font-size: 17px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 0.4vh;
-    }
-    .login-submit-btn:hover { background: var(--emerald-btn-hover); }
+      <div>
+        <div class="create-link-overlay">
+          New here? <a onclick="document.getElementById('createModal').classList.remove('hidden')" style="color:#3a7d68; font-weight:700; text-decoration:underline; cursor:pointer;">Create an account</a>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -311,7 +234,7 @@
       <div class="modal-grid-row"><label>Confirm password</label><input id="regPassConfirm" type="password" class="form-input" placeholder="Re-enter password" /></div>
       <div style="display:flex; justify-content:center; gap:12px; margin-top:22px;">
         <button class="btn-outline-gray" onclick="document.getElementById('createModal').classList.add('hidden')">Cancel</button>
-        <button class="login-submit-btn" style="width:auto; margin:0; padding:10px 24px; font-size:14px;" onclick="handleRegister()">Create account</button>
+        <button class="btn-sage" style="background:#3a7d68; color:#fff; padding:10px 24px;" onclick="handleRegister()">Create account</button>
       </div>
     </div>
   </div>
@@ -333,7 +256,7 @@
       <div class="modal-grid-row"><label>Duration (Months):</label><input id="newLoanMonths" type="number" class="form-input" placeholder="e.g. 36" /></div>
       <div style="display:flex; justify-content:center; gap:12px; margin-top:22px;">
         <button class="btn-outline-gray" onclick="document.getElementById('addLoanModal').classList.add('hidden')">Cancel</button>
-        <button class="login-submit-btn" style="width:auto; margin:0; padding:10px 28px; font-size:14px;" onclick="createNewLoan()">OK</button>
+        <button class="btn-sage" style="background:#3a7d68; color:#fff; padding:10px 28px;" onclick="createNewLoan()">OK</button>
       </div>
     </div>
   </div>
@@ -491,7 +414,7 @@
         </div>
       </div>
 
-      <!-- TAB 4: REPAYMENT SIMULATOR (Matches Screenshots 18 & 19) -->
+      <!-- TAB 4: SIMULATOR -->
       <div id="tabSim" class="hidden">
         <div style="margin-bottom:14px;">
           <h2 class="section-heading">Repayment Simulator</h2>
@@ -538,30 +461,18 @@
         </div>
       </div>
 
-      <!-- TAB 5: MY PET (Matches Screenshots 20, 21, 22) -->
+      <!-- TAB 5: MY PET -->
       <div id="tabPet" class="hidden">
-        <!-- Pet Room Card -->
         <div class="panel-box" style="text-align:center;">
           <div style="font-size:11.5px; font-weight:800; letter-spacing:1px; color:var(--text-muted); margin-bottom:10px;">&#9825; MY LITTLE PET ROOM &#9825;</div>
           <div style="display:inline-block; border:1.4px solid var(--border-warm); border-radius:20px; padding:16px 32px; background:#fcfdfc;">
-            <img id="mochiImg" src="src/myloanpal/images/Mochi.png" alt="Mochi" style="width:140px; height:140px; object-fit:contain;" onerror="this.style.display='none'; document.getElementById('mochiCatSvg').classList.remove('hidden');" />
-            <!-- Cute Ginger/Cream Cat SVG Fallback matching Screenshot 20 -->
-            <svg id="mochiCatSvg" class="hidden" width="135" height="135" viewBox="0 0 160 160">
-              <path d="M45 65 L40 25 L70 48 Q80 44 90 48 L120 25 L115 65 Q128 100 80 105 Q32 100 45 65 Z" fill="#fbd2a4" stroke="#6d4c3d" stroke-width="2.5" stroke-linejoin="round"/>
-              <path d="M52 102 Q42 135 58 142 L102 142 Q118 135 108 102 Z" fill="#fde3c4" stroke="#6d4c3d" stroke-width="2.5"/>
-              <ellipse cx="62" cy="82" rx="6" ry="3.5" fill="#f29b9b"/>
-              <ellipse cx="98" cy="82" rx="6" ry="3.5" fill="#f29b9b"/>
-              <circle cx="65" cy="70" r="4.5" fill="#3d2b24"/>
-              <circle cx="95" cy="70" r="4.5" fill="#3d2b24"/>
-              <path d="M74 78 Q77 83 80 78 Q83 83 86 78" fill="none" stroke="#6d4c3d" stroke-width="2" stroke-linecap="round"/>
-            </svg>
+            <img id="mochiImg" src="src/myloanpal/images/Mochi.png" alt="Mochi" style="width:140px; height:140px; object-fit:contain;" />
           </div>
           <h2 style="margin:12px 0 4px; font-size:20px;"><span id="petNameDisplay">Mochi</span> &middot; CAT</h2>
           <p style="margin:0 0 14px; font-size:12.5px; color:var(--text-muted);">A little care will make Mochi feel better</p>
-          <div id="petBubbleQuote" style="border:1.3px solid var(--border-warm); border-radius:14px; padding:12px; background:#fafcfa; font-size:13px;">&#9825; I'm here with you!</div>
+          <div style="border:1.3px solid var(--border-warm); border-radius:14px; padding:12px; background:#fafcfa; font-size:13px;">&#9825; I'm here with you!</div>
         </div>
 
-        <!-- Mochi's Well-Being -->
         <div class="panel-box">
           <h3 style="text-align:center; font-size:13px; letter-spacing:0.8px; margin:0 0 14px;">MOCHI'S WELL-BEING</h3>
           <div style="border:1.3px solid var(--border-warm); border-radius:14px; padding:12px 16px; margin-bottom:10px;">
@@ -580,7 +491,6 @@
           </div>
         </div>
 
-        <!-- Mochi's Rewards -->
         <div class="panel-box">
           <h3 style="margin:0 0 4px; font-size:15px;">MOCHI'S REWARDS &#9825;</h3>
           <p id="petRewardsBal" style="margin:0 0 14px; font-size:12.5px; color:#b37a36; font-weight:700;">Your balance: 100 Coins</p>
@@ -593,7 +503,6 @@
           </div>
         </div>
 
-        <!-- Mochi's Coin Shop -->
         <div class="panel-box">
           <h3 style="margin:0 0 4px; font-size:15px;">MOCHI'S COIN SHOP &#9825;</h3>
           <p style="margin:0 0 14px; font-size:12.5px; color:var(--text-muted);">Exchange your Coins for food!</p>
@@ -607,7 +516,6 @@
           </div>
         </div>
 
-        <!-- Chat & Actions -->
         <div class="panel-box">
           <h3 style="margin:0 0 4px; font-size:14px;">A LITTLE CHAT WITH MOCHI</h3>
           <p style="margin:0 0 12px; font-size:12px; color:var(--text-muted);">Talk, play or feed to brighten the day</p>
@@ -620,7 +528,7 @@
         </div>
       </div>
 
-      <!-- TAB 6: REPAYMENT ADVICE (Matches Screenshots 23 & 24) -->
+      <!-- TAB 6: REPAYMENT ADVICE -->
       <div id="tabAdvice" class="hidden">
         <div class="panel-box">
           <h2 class="section-heading">Repayment Advice</h2>
@@ -668,7 +576,7 @@
     </div>
   </div>
 
-  <!-- ==================== 3. ADMIN WORKSPACE (Matches Screenshot 25) ==================== -->
+  <!-- ==================== 3. ADMIN WORKSPACE ==================== -->
   <div id="adminAppScreen" class="hidden">
     <div class="top-welcome-bar">
       <div id="adminHeaderText" class="welcome-text">Welcome to MyLoanPal | Logged in as A001 (Admin)</div>
@@ -689,7 +597,6 @@
         </div>
       </div>
 
-      <!-- Category Management -->
       <div class="panel-box">
         <div class="grid-2" style="grid-template-columns: 280px 1fr;">
           <div>
@@ -716,7 +623,6 @@
         </div>
       </div>
 
-      <!-- All Students Overview -->
       <div class="panel-box">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
           <div>
@@ -753,7 +659,6 @@
   let checkedInToday = false;
   let javaConnected = false;
 
-  // Admin state
   let admUsers = [];
   let admTxs = [];
   let admPets = [];
@@ -778,12 +683,9 @@
       clearTimeout(tid);
       if (r.ok) {
         javaConnected = true;
-        document.getElementById('syncStatusHint').innerText = 'Connected to 100% Pure Java Backend + Supabase Cloud';
         document.getElementById('backendModeTag').innerText = '100% Java Backend + Cloud';
-        return;
       }
     } catch (e) {}
-    document.getElementById('syncStatusHint').innerText = 'Connected to Supabase Cloud Sync';
   }
   detectJavaBackend();
 
@@ -848,7 +750,6 @@
 
   function logout() { location.reload(); }
 
-  /* ==================== STUDENT LOGIC ==================== */
   async function refreshStudentData() {
     const { data: cats } = await db.from('categories').select('*');
     allCategories = (cats && cats.length) ? cats : [
@@ -881,6 +782,10 @@
       document.getElementById('petCoinsVal').innerText = pet.coins;
       document.getElementById('petRewardsBal').innerText = `Your balance: ${pet.coins} Coins`;
       document.getElementById('petMoodVal').innerText = pet.happiness >= 75 ? 'HAPPY' : (pet.happiness >= 45 ? 'OKAY' : 'SAD');
+      const img = document.getElementById('mochiImg');
+      if (pet.hunger < 45) img.src = 'src/myloanpal/images/Mochi_Hungry.png';
+      else if (pet.happiness > 85) img.src = 'src/myloanpal/images/Mochi_Happy_Closed_Eyes.png';
+      else img.src = 'src/myloanpal/images/Mochi.png';
     }
   }
 
@@ -1068,7 +973,6 @@
     await refreshStudentData();
   }
 
-  /* ==================== SIMULATOR (Matches Screenshots 18-19) ==================== */
   function populateSimLoanDropdown() {
     const sel = document.getElementById('simLoanSelect');
     if (!userLoans.length) {
@@ -1111,7 +1015,6 @@
     document.getElementById('simSubtitle').innerText = `Showing ${n} months for ${lid}`;
   }
 
-  /* ==================== PET ROOM (Matches Screenshots 20-22) ==================== */
   async function dailyCheckIn() {
     if (checkedInToday) return alert('Already checked in today!');
     const { data: pet } = await db.from('pets').select('*').eq('user_id', currentUser.user_id).maybeSingle();
@@ -1161,7 +1064,6 @@
     await refreshStudentData();
   }
 
-  /* ==================== REPAYMENT ADVICE (Matches Screenshots 23-24) ==================== */
   function fillAdviceFromTx() {
     const ym = document.getElementById('advMonthInput').value.trim();
     const monthTxs = userTxs.filter(t => String(t.date || '').startsWith(ym));
@@ -1206,7 +1108,6 @@
     box.innerText = `Mochi's Repayment Plan:\n• Estimated Monthly Interest: RM ${monthlyInt}\n• With your monthly surplus of RM ${sur}, allocate 60% (RM ${(Number(sur)*0.6).toFixed(2)}) toward extra principal repayment to cut interest significantly.\n• Keep the remaining 40% in your Emergency Savings Pool! ♡`;
   }
 
-  /* ==================== ADMIN DASHBOARD (Matches Screenshot 25) ==================== */
   async function refreshAdminData() {
     const { data: users } = await db.from('users').select('*').eq('role', 'STUDENT');
     const { data: txs } = await db.from('transactions').select('*');
