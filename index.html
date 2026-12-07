@@ -24,7 +24,7 @@
     body { margin: 0; background-color: var(--mint-bg); color: var(--text-ink); min-height: 100vh; }
     .hidden { display: none !important; }
 
-    /* ==================== 1. LOGIN SCREEN  ==================== */
+    /* ==================== 1. LOGIN SCREEN ==================== */
     .login-viewport {
       min-height: 100vh;
       width: 100%;
@@ -62,8 +62,8 @@
       margin-bottom: 5.2vh;
     }
 
-    .pill-input-wrap:nth-of-type(2){
-      transform: transalateY(1.1vh);
+    .pill-input-wrap:nth-of-type(2) {
+      transform: translateY(1.1vh);
     }
 
     .pill-input-wrap input {
@@ -199,14 +199,15 @@
     .pet-badge-box { border-radius: 14px; padding: 14px; text-align: center; border: 1.3px solid var(--border-warm); }
 
     @media (max-width: 768px) {
-      .login-viewport { justify-content: center; padding: 20px; }
+      .login-viewport { background-size: cover; background-position: right center; }
+      .login-card { left: 10%; width: 80%; top: 42%; }
       .modal-grid-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
- <!-- ==================== 1. LOGIN SCREEN ==================== -->
+  <!-- ==================== 1. LOGIN SCREEN ==================== -->
   <div id="loginScreen" class="login-viewport">
     <div class="login-card">
       <div class="pill-input-wrap">
@@ -225,6 +226,8 @@
           New here? <a onclick="document.getElementById('createModal').classList.remove('hidden')" style="color:#3a7d68; font-weight:700; text-decoration:underline; cursor:pointer;">Create an account</a>
         </div>
       </div>
+    </div>
+  </div>
 
   <!-- CREATE ACCOUNT MODAL -->
   <div id="createModal" class="modal-overlay hidden">
