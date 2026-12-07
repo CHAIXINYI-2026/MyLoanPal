@@ -55,11 +55,11 @@
       background: #ffffff;
       border: none;
       border-radius: 16px;
-      height: 5.2vh;
+      height: 5.4vh;
       margin-left: 16.5%;
-      margin-right: 4.5%;
+      margin-right: 4.2%;
       padding: 0 10px;
-      margin-bottom: 3.7vh;
+      margin-bottom: 4.5vh;
     }
 
     .pill-input-wrap input {
@@ -80,7 +80,7 @@
       border: none;
       border-radius: 999px;
       cursor: pointer;
-      margin-top: 0.6vh;
+      margin-top: 0.4vh;
     }
     .login-submit-btn:hover {
       background: rgba(255, 255, 255, 0.14);
@@ -88,11 +88,12 @@
 
     .create-link-overlay {
       display: inline-block;
-      margin-top: 1.8vh;
-      width: 220px;
-      height: 24px;
-      background: transparent;
-      cursor: pointer;
+      margin-top: 0.8vh;
+      font-size: 13px;
+      color: #5a6d63;
+      background: #f6f8f4;
+      padding: 2px 10px;
+      border-radius: 10px;
     }
 
     /* ==================== MODALS ==================== */
@@ -216,10 +217,10 @@
       <button class="login-submit-btn" onclick="handleLogin()" aria-label="Log in"></button>
 
       <div>
-        <div class="create-link-overlay" onclick="document.getElementById('createModal').classList.remove('hidden')" title="Create an account"></div>
+        <div class="create-link-overlay">
+          New here? <a onclick="document.getElementById('createModal').classList.remove('hidden')" style="color:#3a7d68; font-weight:700; text-decoration:underline; cursor:pointer;">Create an account</a>
+        </div>
       </div>
-    </div>
-  </div>
 
   <!-- CREATE ACCOUNT MODAL -->
   <div id="createModal" class="modal-overlay hidden">
