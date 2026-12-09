@@ -1,12 +1,11 @@
-U001|Food|100.00|285.00
-U001|Transport|50.00|65.00
-U001|Education|100.00|0.00
-U001|Shopping|200.00|0.00
-U001|Entertainment|100.00|85.00
-U001|Bills|10.00|0.00
-U001|Others|20.00|0.00
-U003|Food|400.00|250.00
-U003|Transport|100.00|50.00
+U003|Food|400.00|0.00
+U003|Transport|100.00|0.00
 U003|Education|200.00|0.00
-U003|Entertainment|400.00|300.00
+U003|Entertainment|400.00|0.00
 U003|Bills|100.00|0.00
+U001|Food|450.00|480.00
+U001|Transport|90.00|45.00
+U001|Study & Books|150.00|120.00
+U001|Utilities & Rent|200.00|0.00
+U001|Entertainment|100.00|85.00
+U001|Other|50.00|0.00

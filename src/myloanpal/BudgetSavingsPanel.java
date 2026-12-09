@@ -77,7 +77,7 @@ public class BudgetSavingsPanel extends JPanel {
 
     // Monthly Budget form
     private final JComboBox<String> budgetCategoryBox = new JComboBox<>(new String[] {
-        "Food", "Transport", "Education", "Shopping", "Entertainment", "Bills", "Others"
+        "Food", "Transport", "Study & Books", "Utilities & Rent", "Entertainment", "Other"
     });
     private final JTextField budgetLimitField = createInput("e.g. 200.00");
 
@@ -521,9 +521,29 @@ public class BudgetSavingsPanel extends JPanel {
         }
         return total;
     }
+    
+    private void syncExpenseCategories() {
+    String[] lines = FileManager.readLines("data/categories.txt");
+    if (lines == null || lines.length == 0) return;
+    Object current = budgetCategoryBox.getSelectedItem();
+    budgetCategoryBox.removeAllItems();
+    for (String line : lines) {
+        if (line == null || line.trim().isEmpty()) continue;
+        String[] parts = line.split("\\|", -1);
+        if (parts.length >= 2 && "EXPENSE".equalsIgnoreCase(parts[0].trim())) {
+            budgetCategoryBox.addItem(parts[1].trim());
+        }
+    }
+    if (budgetCategoryBox.getItemCount() == 0) {
+        String[] defaults = {"Food", "Transport", "Study & Books", "Utilities & Rent", "Entertainment", "Other"};
+        for (String d : defaults) budgetCategoryBox.addItem(d);
+    }
+    if (current != null) budgetCategoryBox.setSelectedItem(current);
+}
 
     public void refreshStatus() {
         if (manager == null) return;
+          syncExpenseCategories();
 
         String monthKey = getSelectedMonthKey();
         Budget[] budgets = manager.getBudgetsByUser(userId);
