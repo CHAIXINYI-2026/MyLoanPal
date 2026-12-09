@@ -100,17 +100,12 @@ public class PetManager {
         }
     }
 
-    /** Saves every pet to pets.txt, one line each, replacing the old content. */
+    /** Saves every pet to pets.txt and syncs changes to Supabase cloud. */
     public void save() {
-        try {
-            new File("data").mkdirs();
-            PrintWriter writer = new PrintWriter(new FileWriter(file));
-            for (int i = 0; i < count; i++) {
-                writer.println(pets[i].toLine());
-            }
-            writer.close();
-        } catch (IOException e) {
-            System.out.println("Could not save pets.txt: " + e.getMessage());
+        String[] lines = new String[count];
+        for (int i = 0; i < count; i++) {
+            lines[i] = pets[i].toLine();
         }
+        FileManager.writeLines(file, lines, count);
     }
 }

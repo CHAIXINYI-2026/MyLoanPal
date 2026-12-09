@@ -1,7 +1,13 @@
-E|2026-11-24|Food|15.00|-|U001
-I|2026-11-24|Gift|10.00|-|U001
-I|2026-12-02|Gift|10.00|-|U001
-E|2026-12-02|Food|15.00|-|U001
-E|2026-12-03|Food|15.00|-|U001
-E|2026-11-26|Food|855.00|-|U001
-E|2026-11-10|Food|120.00|-|U001
+E|2026-12-07|Food|6.00|KK11 chicken chop|U005
+I|2026-12-07|Allowance|800.00|PTPTN|U005
+E|2026-12-07|Food|6.00|Engine fac mee|U005
+I|2026-12-01|Allowance|1100.00|Monthly PTPTN & family allowance|U001
+I|2026-12-05|Part-Time|350.00|Campus lab assistant|U001
+E|2026-12-02|Food|145.00|Weekly groceries & lunch|U001
+E|2026-12-04|Transport|65.00|RapidKL pass & Grab|U001
+E|2026-12-06|Utilities|80.00|Mobile data & hostel bill|U001
+E|2026-12-07|Books|120.00|Programming reference books|U001
+E|2026-12-08|Food|140.00|Cafe & study group dinner|U001
+E|2026-12-09|Entertainment|85.00|Weekend movie & snacks|U001
+I|2026-11-01|Allowance|1100.00|Nov allowance|U001
+E|2026-11-18|Food|290.00|Nov dining|U001

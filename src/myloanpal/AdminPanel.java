@@ -138,9 +138,13 @@ public class AdminPanel extends JPanel {
 
         add(pageScroll, BorderLayout.CENTER);
 
+        CloudSyncService.pullAllFromCloud();
+        this.userManager.loadUsers();
+        this.txManager.loadAll();
+        this.petManager.load();
         ensureDefaultCategories();
         refreshAllData();
-
+    
         SwingUtilities.invokeLater(() -> pageScroll.getVerticalScrollBar().setValue(0));
     }
 
@@ -426,13 +430,13 @@ public class AdminPanel extends JPanel {
 
         exportBtn.addActionListener(e -> exportAdminReport());
         refreshBtn.addActionListener(e -> {
+            CloudSyncService.pullAllFromCloud();
             userManager.loadUsers();
             txManager.loadAll();
             petManager.load();
             refreshAllData();
-            MintDialog.showMessageDialog(this, "All student and category data refreshed!", "Refreshed", MintDialog.INFORMATION_MESSAGE);
+            MintDialog.showMessageDialog(this, "All student and category data refreshed from cloud!", "Refreshed", MintDialog.INFORMATION_MESSAGE);
         });
-
         row.add(exportBtn);
         row.add(refreshBtn);
         return row;
@@ -594,17 +598,14 @@ public class AdminPanel extends JPanel {
     }
 
     private void saveCategoriesFromTable() {
-        new File("data").mkdirs();
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(CATEGORY_FILE))) {
-            for (int i = 0; i < categoryTableModel.getRowCount(); i++) {
-                String type = categoryTableModel.getValueAt(i, 0).toString();
-                String name = categoryTableModel.getValueAt(i, 1).toString();
-                writer.write(type + "|" + name);
-                writer.newLine();
-            }
-        } catch (IOException e) {
-            MintDialog.showMessageDialog(this, "Failed to save categories: " + e.getMessage(), "Error", MintDialog.WARNING_MESSAGE);
+        int count = categoryTableModel.getRowCount();
+        String[] lines = new String[count];
+        for (int i = 0; i < count; i++) {
+            String type = categoryTableModel.getValueAt(i, 0).toString();
+            String name = categoryTableModel.getValueAt(i, 1).toString();
+            lines[i] = type + "|" + name;
         }
+        FileManager.writeLines(CATEGORY_FILE, lines, count);
     }
 
     private void handleAddCategory() {
@@ -770,7 +771,7 @@ public class AdminPanel extends JPanel {
                 arrow.setBorder(BorderFactory.createEmptyBorder());
                 arrow.setContentAreaFilled(false);
                 arrow.setFocusPainted(false);
-                arrow.setOpaque(false);
+                arrow.setFocusPainted(false);
                 return arrow;
             }
         });
@@ -779,21 +780,67 @@ public class AdminPanel extends JPanel {
             @Override
             public Component getListCellRendererComponent(
                     JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-                JLabel label = (JLabel) super.getListCellRendererComponent(
-                        list, value, index, isSelected, cellHasFocus);
-                label.setFont(new Font("SansSerif", Font.PLAIN, 13));
-                label.setOpaque(true);
-                label.setForeground(TEXT_DARK);
-                label.setBorder(new EmptyBorder(7, 10, 7, 10));
-                if (isSelected && index >= 0) {
-                    label.setBackground(MINT_PALE);
+                JLabel lbl = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                lbl.setFont(new Font("SansSerif", Font.PLAIN, 13));
+                lbl.setBorder(new EmptyBorder(6, 10, 6, 10));
+                if (isSelected) {
+                    lbl.setBackground(MINT_PALE);
+                    lbl.setForeground(MINT_DARK);
                 } else {
-                    label.setBackground(index < 0 ? SOFT_BG : Color.WHITE);
+                    lbl.setBackground(Color.WHITE);
+                    lbl.setForeground(TEXT_DARK);
                 }
-                return label;
+                return lbl;
             }
         });
         return box;
+    }
+
+    private void styleCustomButton(JButton btn, Color bg, Color fg, Color borderColor) {
+        final Border fixedBorder = new EmptyBorder(6, 14, 6, 14);
+        btn.setUI(new BasicButtonUI());
+        btn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btn.setForeground(fg);
+        btn.setBackground(bg);
+        btn.setFocusPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setOpaque(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setBorder(fixedBorder);
+
+        btn.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                btn.repaint();
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                btn.repaint();
+            }
+        });
+
+        btn.setUI(new BasicButtonUI() {
+            @Override
+            public void paint(Graphics g, JComponent c) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = c.getWidth();
+                int h = c.getHeight();
+                Color fill = bg;
+                if (btn.getModel().isPressed()) {
+                    fill = bg.darker();
+                } else if (btn.getModel().isRollover()) {
+                    fill = bg.equals(CARD_WHITE) ? MINT_PALE : bg.brighter();
+                }
+                g2.setColor(fill);
+                g2.fillRoundRect(0, 0, w - 1, h - 1, 12, 12);
+                g2.setColor(borderColor);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 12, 12);
+                g2.dispose();
+                super.paint(g, c);
+            }
+        });
     }
 
     private JScrollPane createCleanTableScroll(JTable table) {
@@ -810,40 +857,29 @@ public class AdminPanel extends JPanel {
         return scroll;
     }
 
-    private void styleCustomButton(JButton button, Color bg, Color fg, Color borderCol) {
-        button.setFont(new Font("SansSerif", Font.BOLD, 12));
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setContentAreaFilled(false);
-        button.setOpaque(false);
-        button.setRolloverEnabled(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-        button.setUI(new BasicButtonUI() {
+    private void styleScrollBar(JScrollPane scroll) {
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
+        scroll.getVerticalScrollBar().setUI(new BasicScrollBarUI() {
             @Override
-            public void paint(Graphics g, JComponent c) {
-                JButton b = (JButton) c;
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(
-                        RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON);
+            protected void configureScrollBarColors() {
+                this.thumbColor = new Color(185, 206, 190);
+                this.trackColor = PAGE_BG;
+            }
 
-                g2.setColor(bg);
-                g2.fillRoundRect(0, 0, b.getWidth(), b.getHeight(), 12, 12);
+            @Override
+            protected JButton createDecreaseButton(int orientation) {
+                return createZeroButton();
+            }
 
-                g2.setColor(borderCol);
-                g2.setStroke(new BasicStroke(1f));
-                g2.drawRoundRect(0, 0, b.getWidth() - 1, b.getHeight() - 1, 12, 12);
+            @Override
+            protected JButton createIncreaseButton(int orientation) {
+                return createZeroButton();
+            }
 
-                g2.setFont(b.getFont());
-                FontMetrics fm = g2.getFontMetrics();
-                String text = b.getText();
-                int x = (b.getWidth() - fm.stringWidth(text)) / 2;
-                int y = (b.getHeight() - fm.getHeight()) / 2 + fm.getAscent();
-                g2.setColor(fg);
-                g2.drawString(text, x, y);
-
-                g2.dispose();
+            private JButton createZeroButton() {
+                JButton btn = new JButton();
+                btn.setPreferredSize(new Dimension(0, 0));
+                return btn;
             }
         });
     }
@@ -860,6 +896,7 @@ public class AdminPanel extends JPanel {
         table.setSelectionForeground(TEXT_DARK);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setIntercellSpacing(new Dimension(1, 1));
+        table.setFillsViewportHeight(true);
 
         JTableHeader header = table.getTableHeader();
         header.setPreferredSize(new Dimension(0, 36));
@@ -911,48 +948,27 @@ public class AdminPanel extends JPanel {
                     lbl.setForeground(TEXT_DARK);
                 }
 
+                if (!isCategoryTable && (col == 2 || col == 3 || col == 4)) {
+                    lbl.setHorizontalAlignment(SwingConstants.RIGHT);
+                } else {
+                    lbl.setHorizontalAlignment(SwingConstants.LEFT);
+                }
+
                 return lbl;
             }
         });
     }
-
-    private void styleScrollBar(JScrollPane scroll) {
-        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
-        scroll.getVerticalScrollBar().setUI(new BasicScrollBarUI() {
-            @Override
-            protected void configureScrollBarColors() {
-                this.thumbColor = new Color(195, 214, 200);
-                this.trackColor = PAGE_BG;
-            }
-
-            @Override
-            protected JButton createDecreaseButton(int orientation) {
-                return createZeroButton();
-            }
-
-            @Override
-            protected JButton createIncreaseButton(int orientation) {
-                return createZeroButton();
-            }
-
-            private JButton createZeroButton() {
-                JButton b = new JButton();
-                b.setPreferredSize(new Dimension(0, 0));
-                b.setVisible(false);
-                return b;
-            }
-        });
-    }
+    // ==================== CUSTOM ROUNDED CARD PANEL ====================
 
     private static class RoundedPanel extends JPanel {
-        private final Color fill;
-        private final Color outline;
-        private final int arc;
+        private final Color fillColor;
+        private final Color borderColor;
+        private final int radius;
 
-        RoundedPanel(Color fill, Color outline, int arc) {
-            this.fill = fill;
-            this.outline = outline;
-            this.arc = arc;
+        public RoundedPanel(Color fillColor, Color borderColor, int radius) {
+            this.fillColor = fillColor;
+            this.borderColor = borderColor;
+            this.radius = radius;
             setOpaque(false);
         }
 
@@ -967,17 +983,21 @@ public class AdminPanel extends JPanel {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(fill);
-            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
-            g2.setColor(outline);
-            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+            int w = getWidth();
+            int h = getHeight();
+            g2.setColor(fillColor);
+            g2.fillRoundRect(0, 0, w - 1, h - 1, radius, radius);
+            g2.setColor(borderColor);
+            g2.drawRoundRect(0, 0, w - 1, h - 1, radius, radius);
             g2.dispose();
             super.paintComponent(g);
         }
     }
-    private static class ScrollablePagePanel extends JPanel implements javax.swing.Scrollable {
-        ScrollablePagePanel() {
-            setOpaque(false);
+
+    private class ScrollablePagePanel extends JPanel implements javax.swing.Scrollable {
+        public ScrollablePagePanel() {
+            setOpaque(true);
+            setBackground(PAGE_BG);
         }
 
         @Override

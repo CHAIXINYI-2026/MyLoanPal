@@ -55,6 +55,8 @@ public class MainFrame extends JFrame {
                 user instanceof Admin;
 
         AIHelper ai = new AIHelper();
+        
+        petManager.load();
 
         PetCoordinator coordinator =
                 new PetCoordinator(petManager);
@@ -64,6 +66,7 @@ public class MainFrame extends JFrame {
 
             @Override
             public void windowClosing(WindowEvent e) {
+                txManager.saveAll();
                 petManager.save();
             }
         });
@@ -120,7 +123,9 @@ public class MainFrame extends JFrame {
 
         logoutButton.addActionListener(e -> {
 
+            txManager.saveAll();
             petManager.save();
+            
 
             dispose();
 

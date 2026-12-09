@@ -3,6 +3,7 @@ package myloanpal;
 import java.awt.*;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Locale;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
@@ -27,11 +28,10 @@ public class TransactionPanel extends JPanel {
     private JTextField dateField =
             new JTextField(new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
 
-    private static final String[] CATEGORIES = {
-        "Food", "Transport", "Education", "Shopping",
-        "Entertainment", "Bills", "Others"
-    };
-    
+    private JComboBox<String> monthFilterCombo =
+            new JComboBox<>(new String[]{"All Months"});
+    private boolean isUpdatingMonthCombo = false;
+
     private static final String[] EXPENSE_CATEGORIES = {
         "Food", "Transport", "Education", "Shopping",
         "Entertainment", "Bills", "Others"
@@ -43,8 +43,7 @@ public class TransactionPanel extends JPanel {
     };
 
     private JComboBox<String> categoryBox =
-            new JComboBox<>(EXPENSE_CATEGORIES);
-
+            new JComboBox<>(loadCategoriesByType("EXPENSE"));
 
     private JTextField amountField = new JTextField("15.00");
     private JTextField noteField = new JTextField("");
@@ -59,6 +58,7 @@ public class TransactionPanel extends JPanel {
     private JLabel petMessage =
             new JLabel("Mochi is ready to help you!");
 
+    private JLabel summaryTitle = new JLabel("This Month");
     private JLabel incomeLabel = new JLabel("RM 0.00");
     private JLabel expenseLabel = new JLabel("RM 0.00");
     private JLabel balanceLabel = new JLabel("RM 0.00");
@@ -67,7 +67,7 @@ public class TransactionPanel extends JPanel {
     private DefaultTableModel tableModel;
     private JTable transactionTable;
     private TableRowSorter<DefaultTableModel> sorter;
-    private Transaction[] displayedTransactions;
+    private Transaction[] displayedTransactions = new Transaction[0];
 
     private JPanel contentPanel;
     private JPanel tableCard;
@@ -80,7 +80,6 @@ public class TransactionPanel extends JPanel {
     private final Color DARK_GREEN = new Color(55, 82, 65);
     private final Color LIGHT_GREEN = new Color(225, 239, 226);
     private final Color MUTED = new Color(125, 140, 130);
-    private final Color SOFT_BG = new Color(247, 250, 247);
     private final Color INCOME_GREEN = new Color(75, 145, 90);
     private final Color EXPENSE_RED = new Color(209, 111, 106);
     private final Color CORAL = new Color(230, 160, 154);
@@ -114,7 +113,6 @@ public class TransactionPanel extends JPanel {
 
         JLabel title = createTitle("My Transactions");
         title.setFont(new Font("Segoe UI", Font.BOLD, 29));
-
         JLabel subtitle = new JLabel(
                 "Track your income and expenses easily!");
 
@@ -123,20 +121,20 @@ public class TransactionPanel extends JPanel {
 
         titlePanel.add(title);
         titlePanel.add(subtitle);
-        
+
         styleDropdown(typeBox, 2);
-        styleDropdown(categoryBox, EXPENSE_CATEGORIES.length);
+        String[] initExpenseCats = loadCategoriesByType("EXPENSE");
+        categoryBox.setModel(new DefaultComboBoxModel<>(initExpenseCats));
+        styleDropdown(categoryBox, Math.min(8, Math.max(2, initExpenseCats.length)));
 
         typeBox.addActionListener(e -> {
             String selectedType = (String) typeBox.getSelectedItem();
-            if ("INCOME".equalsIgnoreCase(selectedType)) {
-                categoryBox.setModel(new DefaultComboBoxModel<>(INCOME_CATEGORIES));
-                categoryBox.setMaximumRowCount(INCOME_CATEGORIES.length);
-            } else {
-                categoryBox.setModel(new DefaultComboBoxModel<>(EXPENSE_CATEGORIES));
-                categoryBox.setMaximumRowCount(EXPENSE_CATEGORIES.length);
+            String[] cats = loadCategoriesByType(selectedType);
+            categoryBox.setModel(new DefaultComboBoxModel<>(cats));
+            categoryBox.setMaximumRowCount(Math.min(8, Math.max(2, cats.length)));
+            if (cats.length > 0) {
+                categoryBox.setSelectedIndex(0);
             }
-            categoryBox.setSelectedIndex(0);
         });
 
         styleButton(saveButton, GREEN, WHITE);
@@ -148,10 +146,8 @@ public class TransactionPanel extends JPanel {
         JPanel formCard = createCard();
         formCard.setLayout(new BorderLayout(10, 15));
         formCard.setBorder(new EmptyBorder(18, 20, 18, 20));
-        
-        // Reset form fields after adding a transaction
-        typeBox.setSelectedIndex(0); 
-        amountField.setText("");
+
+        typeBox.setSelectedIndex(0);
         noteField.setText("");
 
         JLabel formTitle = createTitle("+ New Transaction");
@@ -175,7 +171,6 @@ public class TransactionPanel extends JPanel {
         styleInput(noteField);
 
         styleDropdown(typeBox, 2);
-        styleDropdown(categoryBox, 7);
 
         form.add(typeBox);
         form.add(dateField);
@@ -207,12 +202,23 @@ public class TransactionPanel extends JPanel {
         tableCard.setLayout(new BorderLayout(10, 15));
         tableCard.setBorder(new EmptyBorder(18, 20, 18, 20));
 
-        // Table title and search area
+        // Table title, month filter, and search area
         JPanel tableHeader = new JPanel(new BorderLayout(15, 0));
         tableHeader.setOpaque(false);
 
         JLabel tableTitle = createTitle("My Transactions");
         tableTitle.setFont(new Font("Segoe UI", Font.BOLD, 21));
+
+        // Month filter dropdown
+        styleDropdown(monthFilterCombo, 8);
+        monthFilterCombo.setPreferredSize(new Dimension(130, 43));
+        monthFilterCombo.setMinimumSize(new Dimension(130, 43));
+        monthFilterCombo.setToolTipText("Filter by month");
+        monthFilterCombo.addActionListener(e -> {
+            if (!isUpdatingMonthCombo) {
+                refreshList();
+            }
+        });
 
         // Search field design
         searchField.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -298,11 +304,16 @@ public class TransactionPanel extends JPanel {
         searchPanel.add(searchIcon, BorderLayout.WEST);
         searchPanel.add(searchField, BorderLayout.CENTER);
 
-        searchPanel.setPreferredSize(new Dimension(260, 43));
-        searchPanel.setMinimumSize(new Dimension(260, 43));
+        searchPanel.setPreferredSize(new Dimension(315, 43));
+        searchPanel.setMinimumSize(new Dimension(315, 43));
+
+        JPanel filterControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        filterControls.setOpaque(false);
+        filterControls.add(monthFilterCombo);
+        filterControls.add(searchPanel);
 
         tableHeader.add(tableTitle, BorderLayout.WEST);
-        tableHeader.add(searchPanel, BorderLayout.EAST);
+        tableHeader.add(filterControls, BorderLayout.EAST);
 
         String[] columns = {
             "#", "Type", "Date", "Category", "Amount (RM)", "Note"
@@ -476,8 +487,8 @@ public class TransactionPanel extends JPanel {
         summaryCard.setLayout(new GridLayout(4, 2, 10, 8));
         summaryCard.setBorder(new EmptyBorder(18, 20, 18, 20));
 
-        JLabel summaryTitle = createTitle("This Month");
         summaryTitle.setFont(new Font("Segoe UI", Font.BOLD, 19));
+        summaryTitle.setForeground(DARK_GREEN);
 
         JLabel incomeText = new JLabel("Income");
         JLabel expenseText = new JLabel("Expense");
@@ -595,7 +606,7 @@ public class TransactionPanel extends JPanel {
         refreshList();
     }
 
-    // STYLE DROPDOWN (Type & Category)
+    // STYLE DROPDOWN (Type, Category & Month Filter)
     private void styleDropdown(JComboBox<String> box, int maxRows) {
 
         box.setFont(new Font("Segoe UI", Font.PLAIN, 14));
@@ -803,20 +814,43 @@ public class TransactionPanel extends JPanel {
             }
         }
 
+        manager.saveAll();
         refreshList();
+        amountField.setText("");
         noteField.setText("");
 
         String petText = reactPet(type, date, overBudget, category);
         petMessage.setText(petText);
 
+        // Strip any HTML tags before displaying inside MintDialog
+        String cleanPetText = petText.replaceAll("<[^>]*>", "").trim();
+
         if (overBudget) {
 
             MintDialog.showMessageDialog(
                     this,
-                    budgetMessage + "\n\n" + petText,
+                    budgetMessage + "\n\n" + cleanPetText,
                     "Budget Exceeded",
                     MintDialog.WARNING_MESSAGE);
+
+        } else {
+
+            MintDialog.showMessageDialog(
+                    this,
+                    type + " of RM " + amount + " (" + category + ") added!\n\n" + cleanPetText,
+                    "Transaction Added",
+                    MintDialog.INFORMATION_MESSAGE);
         }
+    }
+
+    // SAVE ALL TRANSACTIONS
+    private void handleSaveAll() {
+        manager.saveAll();
+        MintDialog.showMessageDialog(
+                this,
+                "All transactions have been saved and synced!",
+                "Saved",
+                MintDialog.INFORMATION_MESSAGE);
     }
 
     // SEARCH TRANSACTIONS
@@ -879,6 +913,7 @@ public class TransactionPanel extends JPanel {
 
                 try {
                     manager.removeTransactionByIndex(i);
+                    manager.saveAll();
                 } catch (InvalidInputException ex) {
                     MintDialog.showMessageDialog(this, ex.getMessage());
                 }
@@ -891,7 +926,171 @@ public class TransactionPanel extends JPanel {
 
         petMessage.setText(
                 "<html>Transaction removed! "
-                + "Keep your records updated! 💚</html>");
+                + "Keep your records updated! \uD83D\uDC9A</html>");
+    }
+
+    // REFRESH LIST: SORT BY DATE DESCENDING + UPDATE MONTH FILTER + UPDATE SUMMARY
+    public void refreshList() {
+        if (manager == null) {
+            return;
+        }
+
+        // Sync category dropdown with latest data/categories.txt while keeping current selection
+        String selectedType = (String) typeBox.getSelectedItem();
+        String prevCategory = (String) categoryBox.getSelectedItem();
+        String[] latestCats = loadCategoriesByType(selectedType);
+        categoryBox.setModel(new DefaultComboBoxModel<>(latestCats));
+        categoryBox.setMaximumRowCount(Math.min(8, Math.max(2, latestCats.length)));
+        if (prevCategory != null) {
+            categoryBox.setSelectedItem(prevCategory);
+        }
+
+        String selectedMonth = (monthFilterCombo.getSelectedItem() != null)
+                ? monthFilterCombo.getSelectedItem().toString()
+                : "All Months";
+
+        // 1. Fetch current user's transactions
+        Transaction[] userTxs = manager.getTransactionsByUser(userId);
+        int count = userTxs.length;
+
+        // 2. Sort by date descending (newest date first; tie-break by newest entry first)
+        for (int i = 0; i < count - 1; i++) {
+            for (int j = 0; j < count - 1 - i; j++) {
+                String d1 = (userTxs[j].getDate() == null) ? "" : userTxs[j].getDate().trim();
+                String d2 = (userTxs[j + 1].getDate() == null) ? "" : userTxs[j + 1].getDate().trim();
+                if (d1.compareTo(d2) <= 0) {
+                    Transaction temp = userTxs[j];
+                    userTxs[j] = userTxs[j + 1];
+                    userTxs[j + 1] = temp;
+                }
+            }
+        }
+
+        // 3. Extract distinct months (already in descending order) for the month dropdown
+        String[] months = new String[count + 1];
+        int monthCount = 0;
+
+        String currentMonth = new SimpleDateFormat("yyyy-MM").format(new Date());
+        months[monthCount++] = currentMonth;
+
+        for (int i = 0; i < count; i++) {
+            String d = userTxs[i].getDate();
+            if (d != null && d.trim().length() >= 7) {
+                String ym = d.trim().substring(0, 7);
+                boolean exists = false;
+                for (int m = 0; m < monthCount; m++) {
+                    if (months[m].equals(ym)) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    months[monthCount++] = ym;
+                }
+            }
+        }
+
+        // Sort available months descending
+        for (int i = 0; i < monthCount - 1; i++) {
+            for (int j = 0; j < monthCount - 1 - i; j++) {
+                if (months[j].compareTo(months[j + 1]) < 0) {
+                    String tempMonth = months[j];
+                    months[j] = months[j + 1];
+                    months[j + 1] = tempMonth;
+                }
+            }
+        }
+
+        isUpdatingMonthCombo = true;
+        monthFilterCombo.removeAllItems();
+        monthFilterCombo.addItem("All Months");
+        for (int m = 0; m < monthCount; m++) {
+            monthFilterCombo.addItem(months[m]);
+        }
+        monthFilterCombo.setSelectedItem(selectedMonth);
+        if (monthFilterCombo.getSelectedIndex() == -1) {
+            monthFilterCombo.setSelectedItem("All Months");
+            selectedMonth = "All Months";
+        }
+        isUpdatingMonthCombo = false;
+
+        // 4. Filter transactions by selected month and populate table
+        Transaction[] filtered = new Transaction[count];
+        int filteredCount = 0;
+
+        for (int i = 0; i < count; i++) {
+            Transaction tx = userTxs[i];
+            String d = (tx.getDate() == null) ? "" : tx.getDate().trim();
+            String txMonth = (d.length() >= 7) ? d.substring(0, 7) : "";
+
+            if (!"All Months".equals(selectedMonth) && !selectedMonth.equals(txMonth)) {
+                continue;
+            }
+            filtered[filteredCount++] = tx;
+        }
+
+        displayedTransactions = new Transaction[filteredCount];
+        tableModel.setRowCount(0);
+
+        for (int i = 0; i < filteredCount; i++) {
+            Transaction tx = filtered[i];
+            displayedTransactions[i] = tx;
+
+            boolean isIncome = tx instanceof Income;
+            String typeText = isIncome ? "INCOME" : "EXPENSE";
+            String amountText = String.format(Locale.US, "%.2f", tx.getAmount());
+
+            tableModel.addRow(new Object[]{
+                i + 1,
+                typeText,
+                tx.getDate(),
+                tx.getCategory(),
+                amountText,
+                tx.getNote()
+            });
+        }
+
+        // Adjust table scroll height cleanly to match row count
+        int visibleRows = Math.max(3, filteredCount);
+        int tableHeight = 45 + (visibleRows * 45) + 4;
+        tableScroll.setPreferredSize(new Dimension(860, tableHeight));
+        tableScroll.setMinimumSize(new Dimension(0, tableHeight));
+
+        int cardHeight = tableHeight + 135;
+        tableCard.setPreferredSize(new Dimension(900, cardHeight));
+        tableCard.setMinimumSize(new Dimension(0, cardHeight));
+        tableCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, cardHeight));
+
+        // 5. Update summary card (shows selected month totals, or current month when All Months is selected)
+        String summaryTargetMonth = "All Months".equals(selectedMonth) ? currentMonth : selectedMonth;
+        summaryTitle.setText("All Months".equals(selectedMonth)
+                ? "This Month (" + currentMonth + ")"
+                : "Month (" + selectedMonth + ")");
+
+        double monthIncome = 0.0;
+        double monthExpense = 0.0;
+
+        for (int i = 0; i < count; i++) {
+            Transaction tx = userTxs[i];
+            String d = (tx.getDate() == null) ? "" : tx.getDate().trim();
+            if (d.startsWith(summaryTargetMonth)) {
+                if (tx instanceof Income) {
+                    monthIncome += tx.getAmount();
+                } else if (tx instanceof Expense) {
+                    monthExpense += tx.getAmount();
+                }
+            }
+        }
+
+        double monthBalance = monthIncome - monthExpense;
+        incomeLabel.setText(String.format(Locale.US, "RM %.2f", monthIncome));
+        expenseLabel.setText(String.format(Locale.US, "RM %.2f", monthExpense));
+        balanceLabel.setText(String.format(Locale.US, "RM %.2f", monthBalance));
+        balanceLabel.setForeground(monthBalance < 0 ? EXPENSE_RED : DARK_GREEN);
+
+        searchTransactions();
+        revalidate();
+        repaint();
     }
 
     // CHECK BUDGET
@@ -945,16 +1144,14 @@ public class TransactionPanel extends JPanel {
     }
 
     // Update Mochi's message after a transaction
-    private String reactPet(String type, String date,
-            boolean overBudget, String category) {
+    private String reactPet(String type, String date, boolean overBudget, String category) {
 
         String friendlyMessage;
 
         if ("EXPENSE".equals(type)) {
             friendlyMessage = getBudgetMessage(category);
         } else {
-            friendlyMessage = "Yay! You received some money! "
-                    + "Keep saving!";
+            friendlyMessage = "Yay! You received some money! Keep saving!";
         }
 
         if (coordinator == null) {
@@ -970,116 +1167,40 @@ public class TransactionPanel extends JPanel {
         }
 
         return "<html><div style='width:320px;'>"
-                + friendlyMessage
-                + "<br><br><font color='#849489' size='3'>"
-                + healthMessage
-                + "</font></div></html>";
+                + friendlyMessage + "<br>" + healthMessage
+                + "</div></html>";
     }
 
-    // SAVE DATA
-    private void handleSaveAll() {
+    // LOAD CATEGORIES FROM data/categories.txt (FALLBACK TO DEFAULTS)
+    private static String[] loadCategoriesByType(String type) {
+        String targetType = (type != null && "INCOME".equalsIgnoreCase(type.trim()))
+                ? "INCOME" : "EXPENSE";
 
-        if (manager != null) {
+        String[] lines = FileManager.readLines("data/categories.txt");
+        String[] temp = new String[100];
+        int count = 0;
 
-            manager.saveAll();
-
-            MintDialog.showMessageDialog(
-                    this,
-                    "Saved all data to data/ folder.",
-                    "Saved",
-                    MintDialog.INFORMATION_MESSAGE);
-        }
-    }
-
-    // UPDATE TABLE HEIGHT
-    private void updateTableHeight() {
-
-        if (tableScroll == null || tableCard == null) {
-            return;
-        }
-
-        int visibleRows = Math.max(5, tableModel.getRowCount());
-        int scrollHeight = (visibleRows * 45) + 45;
-
-        tableScroll.setPreferredSize(
-                new Dimension(0, scrollHeight));
-
-        int cardHeight = scrollHeight + 125;
-
-        tableCard.setPreferredSize(new Dimension(900, cardHeight));
-        tableCard.setMinimumSize(new Dimension(0, cardHeight));
-        tableCard.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, cardHeight));
-
-        tableCard.revalidate();
-
-        if (contentPanel != null) {
-            contentPanel.revalidate();
-            contentPanel.repaint();
-        }
-    }
-
-    // REFRESH TABLE
-    public void refreshList() {
-
-        if (manager == null || tableModel == null) {
-            return;
-        }
-
-        tableModel.setRowCount(0);
-
-        displayedTransactions =
-                manager.getTransactionsByUser(userId);
-
-        for (int i = 0; i < displayedTransactions.length; i++) {
-
-            Transaction tx = displayedTransactions[i];
-
-            String type =
-                    tx instanceof Income ? "INCOME" : "EXPENSE";
-
-            tableModel.addRow(new Object[]{
-                i + 1,
-                type,
-                tx.getDate(),
-                tx.getCategory(),
-                String.format("%.2f", tx.getAmount()),
-                tx.getNote()
-            });
-        }
-
-        updateTableHeight();
-        updateMonthlySummary();
-    }
-
-    // MONTHLY SUMMARY
-    private void updateMonthlySummary() {
-
-        double income = 0;
-        double expense = 0;
-
-        String currentMonth =
-                new SimpleDateFormat("yyyy-MM").format(new Date());
-
-        Transaction[] transactions =
-                manager.getTransactionsByUser(userId);
-
-        for (int i = 0; i < transactions.length; i++) {
-
-            Transaction tx = transactions[i];
-
-            if (tx.getDate().startsWith(currentMonth)) {
-
-                if (tx instanceof Income) {
-                    income += tx.getAmount();
-                } else if (tx instanceof Expense) {
-                    expense += tx.getAmount();
+        for (int i = 0; i < lines.length; i++) {
+            if (lines[i] == null || lines[i].trim().isEmpty()) {
+                continue;
+            }
+            String[] parts = lines[i].split("\\|", -1);
+            if (parts.length >= 2 && parts[0].trim().equalsIgnoreCase(targetType)) {
+                String catName = parts[1].trim();
+                if (!catName.isEmpty() && count < temp.length) {
+                    temp[count++] = catName;
                 }
             }
         }
 
-        incomeLabel.setText(String.format("RM %.2f", income));
-        expenseLabel.setText(String.format("RM %.2f", expense));
-        balanceLabel.setText(String.format("RM %.2f", income - expense));
+        if (count > 0) {
+            String[] result = new String[count];
+            for (int i = 0; i < count; i++) {
+                result[i] = temp[i];
+            }
+            return result;
+        }
+
+        return "INCOME".equals(targetType) ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
     }
 }

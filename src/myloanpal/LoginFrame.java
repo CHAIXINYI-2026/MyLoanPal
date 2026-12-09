@@ -46,7 +46,6 @@ public class LoginFrame extends JFrame {
     private final UserManager userManager;
     private final PetManager petManager;
 
-    // 匹配新图卡片内的柔和奶油底色与文字色
     private final Color cardCreamBg = new Color(251, 249, 243);
     private final Color inputTextColor = new Color(56, 78, 72);
     private final Color hintGrey = new Color(172, 178, 174);
@@ -62,7 +61,6 @@ public class LoginFrame extends JFrame {
 
     private static final double CREATE_LINK_Y = 0.748;
 
-    // 交互与轻量动态状态
     private boolean isTypingPassword = false;
     private boolean isPasswordVisible = false;
     private boolean isLoginHovered = false;
@@ -115,7 +113,6 @@ public class LoginFrame extends JFrame {
         setContentPane(panel);
         getRootPane().setDefaultButton(loginButton);
 
-        // 40FPS 轻量动态粒子循环（漂浮音符 & 点击爱心/金币）
         Timer timer = new Timer(25, e -> updateAnimation());
         timer.start();
     }
@@ -445,7 +442,6 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    // ==================== 核心画布 ====================
     private class DesignPanel extends JPanel {
         private BufferedImage designImage;
         int offsetX = 0;
@@ -460,7 +456,6 @@ public class LoginFrame extends JFrame {
         private void loadDesignImage() {
             String[] names = {
                 "login_design.png",
-                "薄荷小屋里的 MyLoanPal 登录界面.png",
                 "login_room.png",
                 "login_design.jpg"
             };

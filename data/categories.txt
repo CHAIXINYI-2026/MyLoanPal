@@ -6,3 +6,5 @@ EXPENSE|Entertainment
 INCOME|Allowance
 INCOME|Part-time Job
 INCOME|Scholarship / Loan
+EXPENSE|Other
+INCOME|Other

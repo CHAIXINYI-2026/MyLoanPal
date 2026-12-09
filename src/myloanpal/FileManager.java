@@ -53,19 +53,24 @@ public class FileManager {
         return result;
     }
 
-    public static void writeLines(String path, String[] lines, int count) {
-        ensureDirectoryExists(path);
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(path, false))) {
-            for (int i = 0; i < count; i++) {
-                if (lines[i] != null) {
-                    bw.write(lines[i]);
-                    bw.newLine();
-                }
+   public static void writeLines(String path, String[] lines, int count) {
+    writeLinesDirect(path, lines, count);
+    CloudSyncService.pushFileAsync(path, lines, count);
+}
+
+public static void writeLinesDirect(String path, String[] lines, int count) {
+    ensureDirectoryExists(path);
+    try (BufferedWriter bw = new BufferedWriter(new FileWriter(path, false))) {
+        for (int i = 0; i < count; i++) {
+            if (lines[i] != null) {
+                bw.write(lines[i]);
+                bw.newLine();
             }
-        } catch (IOException e) {
-            System.out.println("Error: Failed to write file " + path + " - " + e.getMessage());
         }
+    } catch (IOException e) {
+        System.out.println("Error: Failed to write file " + path + " - " + e.getMessage());
     }
+}
 
     public static void appendLine(String path, String line) {
         ensureDirectoryExists(path);

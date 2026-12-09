@@ -207,7 +207,7 @@ public class LoanPanel extends JPanel {
     }
 
     // =========================
-    // QUICK ACTION TILE BUTTON (带悬停深色边框 + 右侧小箭头)
+    // QUICK ACTION TILE BUTTON 
     // =========================
     private JButton createActionTile(IconType iconType, String labelText, Runnable action) {
         JButton button = new JButton() {
@@ -244,16 +244,13 @@ public class LoanPanel extends JPanel {
                 int w = getWidth();
                 int h = getHeight();
 
-                // 1. 填充背景色（悬停时加深薄荷绿）
                 g2.setColor(hovered ? new Color(216, 233, 220) : ACTION_TILE_BG);
                 g2.fillRoundRect(1, 1, w - 2, h - 2, 16, 16);
 
-                // 2. 绘制边框（悬停时变为深薄荷绿实线边框）
                 g2.setColor(hovered ? MINT_DARK : BORDER_LIGHT);
                 g2.setStroke(new BasicStroke(hovered ? 1.6f : 1.0f));
                 g2.drawRoundRect(1, 1, w - 2, h - 2, 16, 16);
 
-                // 3. 右侧添加小箭头指示器（悬停时颜色加深并向右微移 2px）
                 int arrowX = w - (hovered ? 16 : 18);
                 int arrowY = h / 2;
                 g2.setColor(hovered ? MINT_DARK : TEXT_MUTED);

@@ -20,7 +20,10 @@ public class Main {
         } catch (Exception e) {
             // keep the default look
         }
+        CloudSyncService.pullAllFromCloud();
+        JavaBackendServer.start(8080);
         SwingUtilities.invokeLater(() -> showLogin());
+        
     }
 
     /** Loads the users and pets from the data files and shows the login window. */

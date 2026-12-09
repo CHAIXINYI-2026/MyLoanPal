@@ -1,12 +1,15 @@
 ==========================================
 MyLoanPal - System Administrator Report
-Generated at: 2026-12-05 17:27:13
+Generated at: 2026-12-08 23:14:18
 ==========================================
-Registered Students: 3
-Total Transactions : 7
+Registered Students: 6
+Total Transactions : 9
 Active Categories  : 8
 
 --- Student Summary ---
-U001 | Ali             | Income: RM    20.00 | Expense: RM  1020.00 | Balance: RM -1000.00 | Pet: Mochi (200 coins)
-U002 | Yao Shuxin      | Income: RM     0.00 | Expense: RM     0.00 | Balance: RM     0.00 | Pet: Mochi (200 coins)
-U003 | TRYTRY          | Income: RM     0.00 | Expense: RM     0.00 | Balance: RM     0.00 | Pet: Mochi (200 coins)
+U001 | Ali             | Income: RM    20.00 | Expense: RM   150.00 | Balance: RM  -130.00 | Pet: Mochi (100 coins)
+U002 | Yao Shuxin      | Income: RM     0.00 | Expense: RM     0.00 | Balance: RM     0.00 | Pet: Mochi (100 coins)
+U003 | TRYTRY          | Income: RM     0.00 | Expense: RM     0.00 | Balance: RM     0.00 | Pet: Mochi (100 coins)
+U004 | LIM XX          | Income: RM     0.00 | Expense: RM     7.50 | Balance: RM    -7.50 | Pet: Mochi (100 coins)
+U005 | Mia             | Income: RM   800.00 | Expense: RM    12.00 | Balance: RM   788.00 | Pet: Mochi (100 coins)
+U006 | Wong            | Income: RM     0.00 | Expense: RM     0.00 | Balance: RM     0.00 | Pet: Mochi (100 coins)

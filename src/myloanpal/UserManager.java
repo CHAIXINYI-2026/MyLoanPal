@@ -1,10 +1,10 @@
 package myloanpal;
 
 /**
- * Holds the User[] array and its counter; handles login.
+ * Holds the User[] array and its counter; handles login and cloud sync.
  */
 public class UserManager {
- 
+
     private static final String FILE_PATH = "data/users.txt";
     private User[] users;
     private int userCount;
@@ -43,11 +43,13 @@ public class UserManager {
     }
 
     public User login(String userId, String password) {
+        CloudSyncService.pullAllFromCloud();
+        loadUsers();
         if (userId == null || password == null) {
             return null;
         }
         for (int i = 0; i < userCount; i++) {
-            if (users[i].getUserId().equals(userId) && users[i].getPassword().equals(password)) {
+            if (users[i].getUserId().equalsIgnoreCase(userId.trim()) && users[i].getPassword().equals(password)) {
                 return users[i];
             }
         }
@@ -61,8 +63,11 @@ public class UserManager {
     public int getUserCount() {
         return userCount;
     }
-        /** Creates a new student account, saves it, and returns it. The user ID is generated. */
+
+    /** Creates a new student account, saves it, and returns it. The user ID is generated. */
     public User register(String name, String password, String confirm) throws InvalidInputException {
+        CloudSyncService.pullAllFromCloud();
+        loadUsers();
         String n = (name == null) ? "" : name.trim();
         String p = (password == null) ? "" : password;
         if (n.isEmpty()) {
@@ -84,7 +89,6 @@ public class UserManager {
             throw new InvalidInputException("No more accounts can be created.");
         }
 
-        // next ID: one more than the largest U number now in use
         int max = 0;
         for (int i = 0; i < userCount; i++) {
             String id = users[i].getUserId();
@@ -95,7 +99,7 @@ public class UserManager {
                         max = number;
                     }
                 } catch (NumberFormatException e) {
-                    // not a U number, ignore it
+                    // ignore non-U IDs
                 }
             }
         }
@@ -108,4 +112,3 @@ public class UserManager {
         return user;
     }
 }
-

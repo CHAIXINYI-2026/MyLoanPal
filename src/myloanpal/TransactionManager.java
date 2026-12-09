@@ -1,13 +1,9 @@
-
 package myloanpal;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.time.LocalDate;
 import java.time.YearMonth;
 
 public class TransactionManager {
@@ -33,6 +29,9 @@ public class TransactionManager {
     private double[] monthlyBudgetAmounts;
     private int monthlyBudgetCount;
 
+    // Prevents redundant saveAll() calls while loadAll() is reading files
+    private boolean isLoading = false;
+
     public TransactionManager() {
         this.transactions = new Transaction[MAX_TRANSACTIONS];
         this.transactionCount = 0;
@@ -48,6 +47,12 @@ public class TransactionManager {
         this.monthlyBudgetMonths = new String[MAX_MONTHLY_BUDGET_RECORDS];
         this.monthlyBudgetAmounts = new double[MAX_MONTHLY_BUDGET_RECORDS];
         this.monthlyBudgetCount = 0;
+    }
+
+    private void autoSave() {
+        if (!isLoading) {
+            saveAll();
+        }
     }
 
     // ==================== TRANSACTIONS ====================
@@ -67,6 +72,8 @@ public class TransactionManager {
         if (tx instanceof Expense) {
             recalculateBudgetsForUser(tx.getUserId());
         }
+
+        autoSave();
     }
 
     public boolean tryAddTransactionFromStrings(
@@ -123,6 +130,7 @@ public class TransactionManager {
         transactionCount--;
 
         recalculateBudgetsForUser(affectedUser);
+        autoSave();
 
         return true;
     }
@@ -254,6 +262,7 @@ public class TransactionManager {
         saveMonthlyBudgetRecord(u, c, currentMonth, limitAmount);
 
         recalculateBudgetsForUser(u);
+        autoSave();
     }
 
     public void recalculateBudgetsForUser(String userId) {
@@ -369,14 +378,9 @@ public class TransactionManager {
             return 0.0;
         }
 
-        String[] categories =
-                new String[MAX_MONTHLY_BUDGET_RECORDS];
-
-        String[] latestMonths =
-                new String[MAX_MONTHLY_BUDGET_RECORDS];
-
-        double[] latestAmounts =
-                new double[MAX_MONTHLY_BUDGET_RECORDS];
+        String[] categories = new String[MAX_MONTHLY_BUDGET_RECORDS];
+        String[] latestMonths = new String[MAX_MONTHLY_BUDGET_RECORDS];
+        double[] latestAmounts = new double[MAX_MONTHLY_BUDGET_RECORDS];
 
         int categoryCount = 0;
 
@@ -410,29 +414,17 @@ public class TransactionManager {
             }
 
             if (categoryIndex == -1) {
-                categories[categoryCount] =
-                        monthlyBudgetCategories[i];
-
-                latestMonths[categoryCount] =
-                        monthlyBudgetMonths[i];
-
-                latestAmounts[categoryCount] =
-                        monthlyBudgetAmounts[i];
-
+                categories[categoryCount] = monthlyBudgetCategories[i];
+                latestMonths[categoryCount] = monthlyBudgetMonths[i];
+                latestAmounts[categoryCount] = monthlyBudgetAmounts[i];
                 categoryCount++;
-
             } else {
-
-                YearMonth oldMonth =
-                        YearMonth.parse(latestMonths[categoryIndex]);
+                YearMonth oldMonth = YearMonth.parse(latestMonths[categoryIndex]);
 
                 // Use the latest budget record before or on target month.
                 if (recordMonth.isAfter(oldMonth)) {
-                    latestMonths[categoryIndex] =
-                            monthlyBudgetMonths[i];
-
-                    latestAmounts[categoryIndex] =
-                            monthlyBudgetAmounts[i];
+                    latestMonths[categoryIndex] = monthlyBudgetMonths[i];
+                    latestAmounts[categoryIndex] = monthlyBudgetAmounts[i];
                 }
             }
         }
@@ -516,6 +508,7 @@ public class TransactionManager {
         }
 
         savingsPools[savingsPoolCount++] = pool;
+        autoSave();
     }
 
     public void depositToSavingsPool(String poolId, double amount)
@@ -530,6 +523,7 @@ public class TransactionManager {
                     .equalsIgnoreCase(poolId.trim())) {
 
                 savingsPools[i].deposit(amount);
+                autoSave();
                 return;
             }
         }
@@ -643,203 +637,136 @@ public class TransactionManager {
         writeLinesToFile(
                 "data/monthly_budgets.txt", getMonthlyBudgetLines());
     }
-    
+
     private void saveMonthlyBudgetHistory() {
-
-    try {
-        File file = new File("data/monthly_budgets.txt");
-
-        File parent = file.getParentFile();
-
-        if (parent != null && !parent.exists()) {
-            parent.mkdirs();
-        }
-
-        BufferedWriter writer =
-                new BufferedWriter(new FileWriter(file));
-
-        for (int i = 0; i < monthlyBudgetCount; i++) {
-
-            writer.write(
-                    monthlyBudgetUsers[i] + "|"
-                    + monthlyBudgetCategories[i] + "|"
-                    + monthlyBudgetMonths[i] + "|"
-                    + monthlyBudgetAmounts[i]);
-
-            writer.newLine();
-        }
-
-        writer.close();
-
-    } catch (IOException e) {
-
-        System.err.println(
-                "Could not save monthly budget history: "
-                + e.getMessage());
+        writeLinesToFile("data/monthly_budgets.txt", getMonthlyBudgetLines());
     }
-}
 
     public void loadAll() {
-        this.transactions = new Transaction[MAX_TRANSACTIONS];
-        this.transactionCount = 0;
-
-        this.budgets = new Budget[MAX_BUDGETS];
-        this.budgetCount = 0;
-
-        this.savingsPools = new SavingsPool[MAX_SAVINGS_POOLS];
-        this.savingsPoolCount = 0;
-
-        this.monthlyBudgetUsers =
-                new String[MAX_MONTHLY_BUDGET_RECORDS];
-
-        this.monthlyBudgetCategories =
-                new String[MAX_MONTHLY_BUDGET_RECORDS];
-
-        this.monthlyBudgetMonths =
-                new String[MAX_MONTHLY_BUDGET_RECORDS];
-
-        this.monthlyBudgetAmounts =
-                new double[MAX_MONTHLY_BUDGET_RECORDS];
-
-        this.monthlyBudgetCount = 0;
-
-        String[] seenUsers =
-                new String[MAX_TRANSACTIONS
-                + MAX_BUDGETS + MAX_SAVINGS_POOLS];
-
-        int seenUserCount = 0;
-
-        // Load transactions.
-        File txFile = new File("data/transactions.txt");
-
-        if (txFile.exists()) {
-            try (BufferedReader reader =
-                    new BufferedReader(new FileReader(txFile))) {
-
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    loadTransactionFromLine(line);
-
-                    Transaction[] allTx = getAllTransactions();
-
-                    if (allTx.length > 0) {
-                        seenUserCount = markUserSeen(
-                                seenUsers,
-                                seenUserCount,
-                                allTx[allTx.length - 1].getUserId());
-                    }
-                }
-
-            } catch (IOException e) {
-                System.err.println(
-                        "[Load Transactions Error] " + e.getMessage());
-            }
-        }
-
-        // Load current budgets.
-        File budgetFile = new File("data/budgets.txt");
-
-        if (budgetFile.exists()) {
-            try (BufferedReader reader =
-                    new BufferedReader(new FileReader(budgetFile))) {
-
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    int oldCount = budgetCount;
-
-                    loadBudgetFromLine(line);
-
-                    if (budgetCount > oldCount) {
-                        seenUserCount = markUserSeen(
-                                seenUsers,
-                                seenUserCount,
-                                budgets[budgetCount - 1].getUserId());
-                    }
-                }
-
-            } catch (IOException e) {
-                System.err.println(
-                        "[Load Budgets Error] " + e.getMessage());
-            }
-        }
-
-        // Load savings pools.
-        File poolFile = new File("data/savings_pools.txt");
-
-        if (poolFile.exists()) {
-            try (BufferedReader reader =
-                    new BufferedReader(new FileReader(poolFile))) {
-
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    int oldCount = savingsPoolCount;
-
-                    loadSavingsPoolFromLine(line);
-
-                    if (savingsPoolCount > oldCount) {
-                        seenUserCount = markUserSeen(
-                                seenUsers,
-                                seenUserCount,
-                                savingsPools[savingsPoolCount - 1].getUserId());
-                    }
-                }
-
-            } catch (IOException e) {
-                System.err.println(
-                        "[Load Savings Pools Error] " + e.getMessage());
-            }
-        }
-
-        // Load monthly budget history.
-        File monthlyFile = new File("data/monthly_budgets.txt");
-
-        if (monthlyFile.exists()) {
-            try (BufferedReader reader =
-                    new BufferedReader(new FileReader(monthlyFile))) {
-
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    loadMonthlyBudgetFromLine(line);
-                }
-
-            } catch (IOException e) {
-                System.err.println(
-                        "[Load Monthly Budgets Error] " + e.getMessage());
-            }
-        }
-
-        // For an existing installation without monthly history,
-        // use its current budgets as the starting records.
-        if (monthlyBudgetCount == 0) {
-    String currentMonth = YearMonth.now().toString();
-
-    for (int i = 0; i < budgetCount; i++) {
+        isLoading = true;
         try {
-            saveMonthlyBudgetRecord(
-                    budgets[i].getUserId(),
-                    budgets[i].getCategory(),
-                    currentMonth,
-                    budgets[i].getLimitAmount());
+            this.transactions = new Transaction[MAX_TRANSACTIONS];
+            this.transactionCount = 0;
 
-        } catch (InvalidInputException e) {
-            System.err.println(
-                    "[Monthly Budget Setup Error] " + e.getMessage());
-        }
-    }
-}
+            this.budgets = new Budget[MAX_BUDGETS];
+            this.budgetCount = 0;
 
-        // Recalculate current-month spending.
-        for (int i = 0; i < seenUserCount; i++) {
-            recalculateBudgetsForUser(seenUsers[i]);
+            this.savingsPools = new SavingsPool[MAX_SAVINGS_POOLS];
+            this.savingsPoolCount = 0;
+
+            this.monthlyBudgetUsers = new String[MAX_MONTHLY_BUDGET_RECORDS];
+            this.monthlyBudgetCategories = new String[MAX_MONTHLY_BUDGET_RECORDS];
+            this.monthlyBudgetMonths = new String[MAX_MONTHLY_BUDGET_RECORDS];
+            this.monthlyBudgetAmounts = new double[MAX_MONTHLY_BUDGET_RECORDS];
+            this.monthlyBudgetCount = 0;
+
+            String[] seenUsers = new String[MAX_TRANSACTIONS + MAX_BUDGETS + MAX_SAVINGS_POOLS];
+            int seenUserCount = 0;
+
+            // Load transactions.
+            File txFile = new File("data/transactions.txt");
+
+            if (txFile.exists()) {
+                try (BufferedReader reader = new BufferedReader(new FileReader(txFile))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        loadTransactionFromLine(line);
+                        Transaction[] allTx = getAllTransactions();
+                        if (allTx.length > 0) {
+                            seenUserCount = markUserSeen(
+                                    seenUsers,
+                                    seenUserCount,
+                                    allTx[allTx.length - 1].getUserId());
+                        }
+                    }
+                } catch (IOException e) {
+                    System.err.println("[Load Transactions Error] " + e.getMessage());
+                }
+            }
+
+            // Load current budgets.
+            File budgetFile = new File("data/budgets.txt");
+
+            if (budgetFile.exists()) {
+                try (BufferedReader reader = new BufferedReader(new FileReader(budgetFile))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        int oldCount = budgetCount;
+                        loadBudgetFromLine(line);
+                        if (budgetCount > oldCount) {
+                            seenUserCount = markUserSeen(
+                                    seenUsers,
+                                    seenUserCount,
+                                    budgets[budgetCount - 1].getUserId());
+                        }
+                    }
+                } catch (IOException e) {
+                    System.err.println("[Load Budgets Error] " + e.getMessage());
+                }
+            }
+
+            // Load savings pools.
+            File poolFile = new File("data/savings_pools.txt");
+
+            if (poolFile.exists()) {
+                try (BufferedReader reader = new BufferedReader(new FileReader(poolFile))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        int oldCount = savingsPoolCount;
+                        loadSavingsPoolFromLine(line);
+                        if (savingsPoolCount > oldCount) {
+                            seenUserCount = markUserSeen(
+                                    seenUsers,
+                                    seenUserCount,
+                                    savingsPools[savingsPoolCount - 1].getUserId());
+                        }
+                    }
+                } catch (IOException e) {
+                    System.err.println("[Load Savings Pools Error] " + e.getMessage());
+                }
+            }
+
+            // Load monthly budget history.
+            File monthlyFile = new File("data/monthly_budgets.txt");
+
+            if (monthlyFile.exists()) {
+                try (BufferedReader reader = new BufferedReader(new FileReader(monthlyFile))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        loadMonthlyBudgetFromLine(line);
+                    }
+                } catch (IOException e) {
+                    System.err.println("[Load Monthly Budgets Error] " + e.getMessage());
+                }
+            }
+
+            // For an existing installation without monthly history,
+            // use its current budgets as the starting records.
+            if (monthlyBudgetCount == 0) {
+                String currentMonth = YearMonth.now().toString();
+                for (int i = 0; i < budgetCount; i++) {
+                    try {
+                        saveMonthlyBudgetRecord(
+                                budgets[i].getUserId(),
+                                budgets[i].getCategory(),
+                                currentMonth,
+                                budgets[i].getLimitAmount());
+                    } catch (InvalidInputException e) {
+                        System.err.println("[Monthly Budget Setup Error] " + e.getMessage());
+                    }
+                }
+            }
+
+            // Recalculate current-month spending.
+            for (int i = 0; i < seenUserCount; i++) {
+                recalculateBudgetsForUser(seenUsers[i]);
+            }
+            if (monthlyBudgetCount > 0) {
+                saveMonthlyBudgetHistory();
+            }
+        } finally {
+            isLoading = false;
         }
-        if (monthlyBudgetCount > 0) {
-    saveMonthlyBudgetHistory();
-}
-        
     }
 
     // ==================== FILE HELPERS ====================
@@ -875,18 +802,7 @@ public class TransactionManager {
     }
 
     private void writeLinesToFile(String filePath, String[] lines) {
-        try (BufferedWriter writer =
-                new BufferedWriter(new FileWriter(filePath))) {
-
-            for (int i = 0; i < lines.length; i++) {
-                writer.write(lines[i]);
-                writer.newLine();
-            }
-
-        } catch (IOException e) {
-            System.err.println(
-                    "[Save File Error] " + e.getMessage());
-        }
+        FileManager.writeLines(filePath, lines, lines.length);
     }
 
     private int markUserSeen(
