@@ -557,7 +557,6 @@ page.add(createChatCard());
 
         card.add(top, BorderLayout.NORTH);
 
-        // 1. Daily Check-in 卡片（无内层多余边框，左右自然对齐）
         RoundedPanel dailyCard =
                 new RoundedPanel(MINT_PALE, BORDER, 16);
         dailyCard.setLayout(new BorderLayout(20, 0));
@@ -592,7 +591,6 @@ page.add(createChatCard());
         dailyCard.add(dailyWords, BorderLayout.CENTER);
         dailyCard.add(dailyButtonWrap, BorderLayout.EAST);
 
-        // 2. Monthly Budget Mission 卡片（无内层多余边框）
         RoundedPanel monthlyCard =
                 new RoundedPanel(GOLD_PALE, BORDER, 16);
         monthlyCard.setLayout(new BorderLayout(20, 0));
@@ -1060,15 +1058,12 @@ System.out.println(
                 Color textColor;
 
                 if (!b.isEnabled()) {
-                    // 不可点击状态：柔和淡灰绿底 + 灰绿字（不再是刺眼白框）
                     bgColor = new Color(214, 223, 216);
                     textColor = new Color(115, 132, 120);
                 } else if (primary) {
-                    // 主按钮可点击状态：深薄荷绿实心圆角 + 白字
                     bgColor = MINT_DARK;
                     textColor = Color.WHITE;
                 } else {
-                    // 次按钮可点击状态：浅薄荷绿底 + 深绿字
                     bgColor = MINT_PALE;
                     textColor = MINT_DARK;
                 }
@@ -1076,7 +1071,6 @@ System.out.println(
                 g2.setColor(bgColor);
                 g2.fillRoundRect(0, 0, b.getWidth(), b.getHeight(), 12, 12);
 
-                // 手动居中绘制文字，完全绕开 Windows 默认禁用态重影
                 g2.setFont(b.getFont());
                 java.awt.FontMetrics fm = g2.getFontMetrics();
                 String text = b.getText();

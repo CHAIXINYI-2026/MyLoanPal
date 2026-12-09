@@ -11,3 +11,9 @@ E|2026-12-08|Food|140.00|Cafe & study group dinner|U001
 E|2026-12-09|Entertainment|85.00|Weekend movie & snacks|U001
 I|2026-11-01|Allowance|1100.00|Nov allowance|U001
 E|2026-11-18|Food|290.00|Nov dining|U001
+I|2026-12-09|Scholarship / Loan|1200.00|-|U003
+E|2026-12-09|Food|250.00|-|U003
+E|2026-12-09|Transport|50.00|-|U003
+E|2026-12-09|Study & Books|140.00|-|U003
+E|2026-12-09|Entertainment|300.00|-|U003
+E|2026-12-09|Utilities & Rent|60.00|-|U003

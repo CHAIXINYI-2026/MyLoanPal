@@ -44,7 +44,6 @@ import javax.swing.plaf.basic.BasicTabbedPaneUI;
 
 public class MintTheme {
 
-    // 与登录页完全一致的韩系薄荷小屋色板
     
     // MyLoanPal - Cute Minimal Mint Theme
     public static final Color MINT_BG = new Color(238, 246, 238);
@@ -63,8 +62,6 @@ public class MintTheme {
     public static final Color CORAL_RED = new Color(225, 125, 120);
     public static final Color WARM_GOLD = new Color(230, 187, 105);
 
-
-    // 共享给宠物组件的实时状态（自动从界面读取 Health 同步表情）
     private static int currentPetHealth = 80;
     private static boolean isPetSad = false;
 
@@ -77,7 +74,6 @@ public class MintTheme {
         root.repaint();
     }
 
-    // 预扫描宠物当前健康度与心情状态
     private static void scanPetState(Component comp) {
         if (comp instanceof JProgressBar) {
             JProgressBar pb = (JProgressBar) comp;
@@ -122,7 +118,6 @@ public class MintTheme {
                     ));
                 } else {
                     p.setBackground(MINT_BG);
-                    // 给最外层主画布加上淡淡的韩系猫爪印水印
                     if (p.getParent() != null && p.getParent().getParent() == null) {
                         p.setBorder(new PawWatermarkBorder());
                     }
@@ -150,7 +145,6 @@ public class MintTheme {
             if (txt != null && (txt.contains("=-") || txt.contains("^_^") || txt.contains("o_o") || txt.contains(">_<") || txt.contains("T_T"))) {
                 upgradeAsciiPetToCuteCat(lbl);
             } else if (txt != null && txt.startsWith("Logged in as")) {
-                // 顶部用户状态升级为带小猫徽章的胶囊标签
                 lbl.setForeground(EMERALD);
                 lbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
                 lbl.setOpaque(true);
@@ -192,7 +186,6 @@ public class MintTheme {
         return (c.getRed() < 60 && c.getGreen() < 60 && c.getBlue() < 60) || (c.getBlue() > 140 && c.getRed() < 60);
     }
 
-    // ==================== 1. 带聚焦光圈的圆角输入框 ====================
     private static void styleTextField(JTextField tf) {
         tf.setBackground(INPUT_BG);
         tf.setForeground(TEXT_INK);
@@ -215,7 +208,6 @@ public class MintTheme {
         });
     }
 
-    // ==================== 2. 文本区自动渲染手账流水卡片（兼容原始数据格式） ====================
     private static void styleTextArea(JTextArea ta) {
         ta.setBackground(CREAM_CARD);
         ta.setForeground(TEXT_INK);
@@ -225,7 +217,6 @@ public class MintTheme {
         ta.setWrapStyleWord(true);
     }
 
-    // ==================== 3. 纤细薄荷绿圆角滚动条 ====================
     private static void styleScrollPane(JScrollPane sp) {
         sp.getViewport().setBackground(CREAM_CARD);
         sp.setBorder(new RoundedSketchBorder(BORDER_WARM, 18, 1.4f, false));
@@ -267,7 +258,6 @@ public class MintTheme {
         });
     }
 
-    // ==================== 4. 胶囊圆角 Tab 导航栏 ====================
     private static void styleTabbedPane(JTabbedPane tabs) {
         tabs.setBackground(MINT_BG);
         tabs.setForeground(TEXT_INK);
@@ -317,7 +307,6 @@ public class MintTheme {
         });
     }
 
-    // ==================== 5. 祖母绿 / 奶油白胶囊按钮 ====================
     private static void styleButton(JButton btn) {
         String text = btn.getText() == null ? "" : btn.getText().toLowerCase();
         boolean isPrimary = text.contains("add") || text.contains("save") || text.contains("deposit")
@@ -378,8 +367,7 @@ public class MintTheme {
             }
         });
     }
-
-    // ==================== 6. 糖果圆角健康进度条（自动同步猫猫心情） ====================
+    
     private static void styleProgressBar(JProgressBar bar) {
         
         // Keep Monthly Budget Mission's custom progress bar
@@ -427,8 +415,7 @@ public class MintTheme {
             }
         });
     }
-
-    // ==================== 7. 会呼吸、会变脸、可互动的韩系白猫 Mochi ====================
+    
     private static void upgradeAsciiPetToCuteCat(JLabel targetLabel) {
         targetLabel.setText("");
         targetLabel.setPreferredSize(new Dimension(260, 155));
@@ -437,7 +424,6 @@ public class MintTheme {
 
         JPanel catCanvas = new JPanel() {
             float t = 0f;
-            // 纯数组 + 计数器替代 ArrayList，完全符合无 Collections 规则
             static final int MAX_HEARTS = 40;
             final double[][] hearts = new double[MAX_HEARTS][3];
             int heartCount = 0;
@@ -486,11 +472,9 @@ public class MintTheme {
                 int bob = (int) (Math.sin(t) * 3);
                 int cy = getHeight() / 2 + 8 + bob;
 
-                // 柔和薄荷底圈
                 g2.setColor(EMERALD_SOFT);
                 g2.fill(new Ellipse2D.Double(cx - 62, cy - 54, 124, 114));
 
-                // 白色圆脸与猫耳
                 g2.setColor(Color.WHITE);
                 Path2D head = new Path2D.Double();
                 head.moveTo(cx - 44, cy - 10);
@@ -508,12 +492,10 @@ public class MintTheme {
                 g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g2.draw(head);
 
-                // 腮红
                 g2.setColor(isPetSad ? new Color(165, 200, 235, 160) : new Color(248, 175, 170, 175));
                 g2.fill(new Ellipse2D.Double(cx - 35, cy + 6, 14, 8));
                 g2.fill(new Ellipse2D.Double(cx + 21, cy + 6, 14, 8));
 
-                // 韩系细线圆眼镜
                 g2.setColor(SKETCH_LINE);
                 g2.setStroke(new BasicStroke(1.8f));
                 g2.draw(new Ellipse2D.Double(cx - 27, cy - 12, 22, 22));
@@ -521,7 +503,6 @@ public class MintTheme {
                 g2.drawLine(cx - 5, cy - 2, cx + 5, cy - 2);
 
                 if (isPetSad) {
-                    // 健康度低时的委屈表情 (> <) + 额头小汗滴
                     g2.drawLine(cx - 21, cy - 5, cx - 12, cy - 1);
                     g2.drawLine(cx - 21, cy + 3, cx - 12, cy - 1);
                     g2.drawLine(cx + 21, cy - 5, cx + 12, cy - 1);
@@ -531,21 +512,18 @@ public class MintTheme {
                     g2.setColor(new Color(120, 195, 240));
                     g2.fill(new Ellipse2D.Double(cx + 30, cy - 24, 6, 10));
                 } else {
-                    // 健康开心时的弯弯笑眼 + 小猫嘴 ω
                     g2.draw(new Arc2D.Double(cx - 22, cy - 5, 12, 8, 0, 180, Arc2D.OPEN));
                     g2.draw(new Arc2D.Double(cx + 10, cy - 5, 12, 8, 0, 180, Arc2D.OPEN));
                     g2.draw(new Arc2D.Double(cx - 6, cy + 6, 6, 5, 180, 180, Arc2D.OPEN));
                     g2.draw(new Arc2D.Double(cx, cy + 6, 6, 5, 180, 180, Arc2D.OPEN));
                 }
 
-                // 胡须
                 g2.setColor(SKETCH_LINE);
                 g2.drawLine(cx - 50, cy, cx - 37, cy + 2);
                 g2.drawLine(cx - 48, cy + 8, cx - 36, cy + 7);
                 g2.drawLine(cx + 37, cy + 2, cx + 50, cy);
                 g2.drawLine(cx + 36, cy + 7, cx + 48, cy + 8);
 
-                // 点击冒出的小爱心
                 for (int i = 0; i < heartCount; i++) {
                     double[] h = hearts[i];
                     int alpha = (int) (h[2] * 255);
@@ -567,7 +545,6 @@ public class MintTheme {
         targetLabel.add(catCanvas, java.awt.BorderLayout.CENTER);
     }
 
-    // ==================== 自定义圆角、手账卡片与猫爪水印边框 ====================
     private static class RoundedSketchBorder extends AbstractBorder {
         private final Color color;
         private final int radius;
@@ -619,7 +596,6 @@ public class MintTheme {
                 g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
                 g2.drawString(title, x + 20, y + 23);
 
-                // 标题右侧淡淡的手账小波浪装饰线
                 int tw = g2.getFontMetrics().stringWidth(title);
                 g2.setColor(new Color(0, 133, 104, 75));
                 g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
