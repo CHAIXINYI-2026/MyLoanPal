@@ -4,7 +4,7 @@ A Java Swing application that connects daily income and expense tracking with st
 
 **Team:** Ctrl Ssss  
 **Course:** WIX1002 OCC 13  
-**Project:** FOP Hackathon (Track 8: Fintech & Personal Finance)
+**Project:** FOP Hackathon (Track 8: Fintech & Personal Finance) 
 **Video:** https://youtu.be/PNdFQYvgSis?si=rE7ieCjT763HvJtK
 
 ## Core Features
